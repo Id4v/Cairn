@@ -1,0 +1,25 @@
+{
+    "name": "cairn",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "build:check": "REPRISE_OUTPUT_PATH=var/build-check vite build --emptyOutDir",
+        "lint": "oxlint --deny-warnings assets/ vite.config.js",
+        "format": "prettier --write assets/ vite.config.js",
+        "format:check": "prettier --check assets/ vite.config.js"
+    },
+    "devDependencies": {
+        "@hotwired/stimulus": "^3.0.0",
+        "@hotwired/turbo": "^7.1.0 || ^8.0",
+        "@symfony/reprise": "^1.4.0",
+        "@symfony/ux-turbo": "file:vendor/symfony/ux-turbo/assets",
+        "@tailwindcss/vite": "^4.3.5",
+        "oxlint": "^1.95.0",
+        "prettier": "^3.10.1",
+        "prettier-plugin-tailwindcss": "^0.8.1",
+        "tailwindcss": "^4.3.5",
+        "vite": "^8.3.8"
+    }
+}

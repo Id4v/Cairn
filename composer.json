@@ -13,7 +13,6 @@
         "phpdocumentor/reflection-docblock": "^6.0",
         "phpstan/phpdoc-parser": "^2.4",
         "symfony/asset": "8.1.*",
-        "symfony/asset-mapper": "8.1.*",
         "symfony/console": "8.1.*",
         "symfony/doctrine-messenger": "8.1.*",
         "symfony/dotenv": "8.1.*",
@@ -30,6 +29,7 @@
         "symfony/process": "8.1.*",
         "symfony/property-access": "8.1.*",
         "symfony/property-info": "8.1.*",
+        "symfony/reprise": "^1.4",
         "symfony/runtime": "8.1.*",
         "symfony/security-bundle": "8.1.*",
         "symfony/serializer": "8.1.*",
@@ -79,8 +79,7 @@
     "scripts": {
         "auto-scripts": {
             "cache:clear": "symfony-cmd",
-            "assets:install %PUBLIC_DIR%": "symfony-cmd",
-            "importmap:install": "symfony-cmd"
+            "assets:install %PUBLIC_DIR%": "symfony-cmd"
         },
         "post-install-cmd": [
             "@auto-scripts"
@@ -122,10 +121,17 @@
             "@test:db",
             "@php bin/phpunit"
         ],
+        "front": [
+            "npm audit",
+            "npm run lint",
+            "npm run format:check",
+            "npm run build:check"
+        ],
         "qa": [
             "@lint",
             "@composer audit",
             "@cs:check",
+            "@front",
             "@phpstan",
             "@test"
         ]
@@ -141,7 +147,8 @@
         "phpstan": "Run PHPStan static analysis",
         "test:db": "Create the test database if needed and run migrations on it",
         "test": "Prepare the test database and run the PHPUnit test suite",
-        "qa": "Run all quality checks: lint, audit, coding standards, PHPStan, tests"
+        "front": "Frontend checks: npm audit, Oxlint, Prettier and a Vite build into var/build-check",
+        "qa": "Run all quality checks: lint, audit, coding standards, frontend, PHPStan, tests"
     },
     "conflict": {
         "symfony/symfony": "*"

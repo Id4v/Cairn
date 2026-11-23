@@ -1,0 +1,4 @@
+# Started by `symfony server:start` (and therefore `composer start`)
+workers:
+    vite:
+        cmd: ['npm', 'run', 'dev']

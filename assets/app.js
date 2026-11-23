@@ -1,10 +1,11 @@
-import './stimulus_bootstrap.js';
 /*
- * Welcome to your app's main JavaScript file!
- *
- * This file will be included onto the page via the importmap() Twig function,
- * which should already be in your base.html.twig.
+ * Main JavaScript entry, rendered in base.html.twig through
+ * reprise_entry_script_tags('app') / reprise_entry_link_tags('app').
  */
+import { startStimulusApp } from '@symfony/reprise/stimulus';
 import './styles/app.css';
 
-console.log('This log comes from assets/app.js - welcome to AssetMapper! 🎉');
+startStimulusApp();
+// To register third-party controllers that are not in controllers.json:
+// const app = startStimulusApp();
+// app.register('some_controller_name', SomeImportedController);
