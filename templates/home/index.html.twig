@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Cairn{% endblock %}
+
+{% block body %}
+    <p>
+        Logged in as {{ app.user.userIdentifier }} -
+        <a href="{{ logout_path() }}">Logout</a>
+    </p>
+{% endblock %}

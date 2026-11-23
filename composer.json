@@ -114,7 +114,14 @@
             "@php bin/console doctrine:schema:validate --skip-sync"
         ],
         "phpstan": "phpstan analyse --memory-limit=1G",
-        "test": "@php bin/phpunit",
+        "test:db": [
+            "@php bin/console doctrine:database:create --if-not-exists --env=test",
+            "@php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration --env=test"
+        ],
+        "test": [
+            "@test:db",
+            "@php bin/phpunit"
+        ],
         "qa": [
             "@lint",
             "@composer audit",
@@ -132,7 +139,8 @@
         "cs:fix": "Fix PHP and Twig coding standards",
         "lint": "Validate composer.json, container, YAML, Twig and Doctrine mapping",
         "phpstan": "Run PHPStan static analysis",
-        "test": "Run the PHPUnit test suite",
+        "test:db": "Create the test database if needed and run migrations on it",
+        "test": "Prepare the test database and run the PHPUnit test suite",
         "qa": "Run all quality checks: lint, audit, coding standards, PHPStan, tests"
     },
     "conflict": {
