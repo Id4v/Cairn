@@ -90,6 +90,15 @@ Symfony's coding standard, the `@Symfony` php-cs-fixer ruleset (a PSR-12-derived
 superset). Run `vendor/bin/php-cs-fixer fix` if `friendsofphp/php-cs-fixer` is
 installed; it isn't part of the skeleton by default.
 
+## UI and design
+
+Before writing or changing any user-facing UI (Twig templates, CSS, Stimulus
+controllers, interface copy), read and follow [`docs/DESIGN.md`](docs/DESIGN.md):
+the visual identity, component recipes, French informal ("tu") copy rules and
+accessibility target. Use the semantic Tailwind tokens defined in
+`assets/styles/app.css` (`bg-surface`, `text-ink`, `bg-primary`...), never raw
+Tailwind palette colors or hex values in templates.
+
 ## Discover, don't guess
 
 Framework APIs change between versions and your training data may be stale. Look

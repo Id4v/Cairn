@@ -1,0 +1,161 @@
+# Cairn : charte de design
+
+Règles à suivre pour toute interface de Cairn (templates Twig, composants, CSS, textes).
+Les valeurs concrètes (couleurs, police, arrondis) sont définies **une seule fois** dans le
+`@theme` de [`assets/styles/app.css`](../assets/styles/app.css). Ce document dit comment s'en servir.
+
+## 1. Produit et ambiance
+
+- **Ce que c'est** : un outil interne métier, utilisé au quotidien par une petite équipe connue.
+  On optimise pour l'usage répété, pas pour séduire un visiteur.
+- **Ambiance** : chaleureuse et humaine, minérale. Un cairn est un empilement de pierres qui balise
+  un sentier : l'interface guide, rassure, ne crie pas.
+- **Personnalité** : chaleureux, posé, clair, fiable.
+- **À ne jamais évoquer** : le tableau de bord « corporate » froid, le néon, le gadget.
+- **Densité** : équilibrée. Espacements confortables par défaut, mais tableaux et listes compacts
+  dès qu'il y a de la donnée à parcourir.
+
+## 2. Couleurs
+
+Toujours utiliser les **tokens sémantiques**, jamais une couleur Tailwind brute (`bg-amber-600`,
+`text-gray-500`…) ni un hex dans un template. Les tokens s'adaptent seuls au thème sombre.
+
+| Token (utilitaire) | Rôle |
+|---|---|
+| `bg-canvas` | Fond de page |
+| `bg-surface` | Cartes, panneaux, barre d'en-tête |
+| `bg-field` | Fond des champs de formulaire |
+| `bg-tint` | Fond teinté ocre : élément de navigation actif, badge neutre, sélection |
+| `text-ink` | Texte principal |
+| `text-ink-muted` | Texte secondaire, aides, métadonnées |
+| `border-line` | Bordures décoratives : séparateurs, contours de cartes |
+| `border-line-strong` | Contours des champs de formulaire (contraste 3:1 requis) |
+| `bg-primary` / `hover:bg-primary-hover` + `text-on-primary` | Action principale |
+| `text-primary-ink` | Texte ou icône couleur ocre sur fond clair (liens, élément actif) |
+| `text-accent` | Accent secondaire vert-de-gris : information, éléments neutres mis en avant |
+| `text-success` + `bg-success-soft` | Confirmation |
+| `text-warning` + `bg-warning-soft` | Avertissement |
+| `text-danger` + `bg-danger-soft` | Erreur, action destructrice |
+
+Règles :
+
+- **Ocre = action.** `bg-primary` est réservé au bouton principal et à quelques éléments actifs. Pas de
+  grands aplats ocre décoratifs.
+- **Un seul bouton primaire par vue** (ou par formulaire). Les autres sont secondaires ou discrets.
+- Le texte sur fond teinté utilise la couleur foncée de la même famille (`text-primary-ink` sur
+  `bg-tint`, `text-danger` sur `bg-danger-soft`), jamais du gris ou du noir.
+- L'avertissement (orange brûlé) et la couleur principale (ocre) sont proches : un avertissement est
+  **toujours** accompagné d'une icône et d'un texte explicite.
+- Ne jamais transmettre une information par la couleur seule (statut = badge avec texte).
+
+### Thème sombre
+
+Clair et sombre suivent le réglage du système (`prefers-color-scheme`). Pas de variante `dark:` dans
+les templates pour les couleurs : les tokens basculent déjà. N'utiliser `dark:` que pour un cas
+réellement spécifique (une image, une illustration).
+
+## 3. Typographie
+
+- **Police unique** : Nunito (variable, auto-hébergée via `@fontsource-variable/nunito`), classe
+  `font-sans`. Pas de deuxième police, pas de chargement depuis un CDN.
+- **Graisses** : 400 (texte), 600 (labels, titres, boutons), 700 (titre de page uniquement).
+- **Échelle** :
+
+| Usage | Classes |
+|---|---|
+| Titre de page | `text-2xl font-bold` |
+| Titre de section / carte | `text-lg font-semibold` |
+| Texte courant | `text-base` |
+| Tableaux, listes denses, labels | `text-sm` |
+| Aides, métadonnées, badges | `text-xs` / `text-sm text-ink-muted` |
+
+- Casse de phrase partout (« Ajouter un utilisateur », pas « Ajouter Un Utilisateur »). Pas de
+  texte tout en majuscules.
+
+## 4. Formes, bordures, élévation
+
+- **Arrondis discrets** : `rounded-control` (4px) pour boutons, champs, badges ;
+  `rounded-card` (6px) pour cartes, panneaux, modales.
+- **Bordures plutôt qu'ombres** : une carte = `bg-surface border border-line rounded-card`.
+  Ombre uniquement pour ce qui flotte au-dessus du contenu (menu déroulant, modale) : `shadow-md`.
+- Pas de dégradés, pas de flou, pas de pilules.
+
+## 5. Espacement et mise en page
+
+- Échelle Tailwind par défaut (multiples de 4px). Valeurs usuelles : `gap-2`/`gap-3` dans un
+  composant, `gap-6` entre blocs, `p-4`/`p-5` dans une carte, `py-8` pour le contenu de page.
+- Contenu principal : largeur max `max-w-6xl mx-auto px-4 sm:px-6`.
+- Formulaires : une colonne, largeur max `max-w-md`, label au-dessus du champ.
+- Responsive : l'outil doit rester utilisable sur mobile (≥ 375px), mais le bureau est la cible
+  principale.
+
+## 6. Composants
+
+Recettes de base. Quand un motif se répète, en faire un composant Twig plutôt que recopier les classes.
+
+**Bouton primaire**
+`inline-flex h-9 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover`
+
+**Bouton secondaire**
+`inline-flex h-9 items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-semibold text-ink hover:bg-tint`
+
+**Bouton destructif** : comme le secondaire avec `text-danger`, et une confirmation avant l'action.
+
+**Champ de formulaire**
+`block h-9 w-full rounded-control border border-line-strong bg-field px-3 text-ink placeholder:text-ink-muted`
+- Label : `text-sm font-semibold`, toujours visible (pas de placeholder en guise de label).
+- Erreur : bordure `border-danger` + message `text-sm text-danger` sous le champ.
+
+**Focus** (tous les éléments interactifs)
+`focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`.
+Ne jamais supprimer le focus visible.
+
+**Carte** : `rounded-card border border-line bg-surface p-5`.
+
+**Message flash** : `flex items-center gap-3 rounded-control bg-success-soft px-4 py-3 text-sm text-success`
+(ou `warning` / `danger`), avec une icône en tête.
+
+**Badge de statut** : `rounded-control px-2 py-0.5 text-xs font-semibold` + couple
+`text-x` / `bg-x-soft` (ou `text-primary-ink bg-tint` pour un statut neutre).
+
+**Tableau** : en-têtes `text-xs font-semibold text-ink-muted`, lignes séparées par `border-line`,
+`text-sm`, hauteur de ligne compacte (`py-2`). Pas de cartes arrondies pour chaque ligne.
+
+**État vide** : une phrase qui invite à agir + l'action principale. Le vocabulaire du sentier est
+bienvenu avec parcimonie (« Aucune balise pour l'instant. Crée la première pour commencer. »).
+
+**Logo** : trois pierres empilées (ellipses), les deux du bas en `primary`, celle du haut en `accent`.
+Partial `templates/_logo.html.twig` : `{{ include('_logo.html.twig', {size: 28}) }}`.
+
+## 7. Textes de l'interface
+
+- **Langue** : français. **Tutoiement** partout.
+- Ton direct, convivial et précis ; pas familier pour autant.
+- Boutons : verbe à l'infinitif, 1 à 3 mots (« Ajouter », « Enregistrer », « Se connecter »).
+  Jamais « OK », « Valider » seul si un verbe plus précis existe.
+- Erreurs : ce qui s'est passé, puis quoi faire. « Identifiants invalides. Vérifie ton email et ton
+  mot de passe. » Pas de « Erreur : », pas de message technique brut.
+- Confirmations : courtes, au passé, sans « avec succès » ni point d'exclamation
+  (« Utilisateur créé. »).
+- Pas de « veuillez », pas de « cliquez ici » : le lien nomme sa destination.
+- Textes traduisibles via Symfony Translation dès que l'interface grossit (domaine `messages`).
+
+## 8. Accessibilité
+
+- Cible **WCAG 2.2 AA**. Les paires de tokens ci-dessus respectent 4.5:1 pour le texte et 3:1 pour
+  les contours de champs, en clair comme en sombre. Toute nouvelle couleur doit être vérifiée.
+- `<html lang="fr">`, un seul `h1` par page, titres hiérarchisés.
+- Tout champ a un `<label>` associé ; tout bouton-icône a un `aria-label`.
+- Navigation complète au clavier, focus visible, cibles cliquables d'au moins 24×24px.
+- Respecter `prefers-reduced-motion` : animations courtes (≤ 200ms) et désactivées si demandé.
+
+## 9. À faire / à éviter
+
+| À faire | À éviter |
+|---|---|
+| Tokens sémantiques (`bg-surface`, `text-ink-muted`) | Couleurs Tailwind brutes ou hex dans les templates |
+| Un bouton primaire par vue | Plusieurs boutons ocre côte à côte |
+| Bordures fines pour structurer | Ombres portées sur chaque carte |
+| Icône + texte pour les statuts | Information portée par la couleur seule |
+| Tutoiement, phrases courtes | Vouvoiement, jargon technique, « avec succès ! » |
+| Coins à 4–6px | Pilules, grands arrondis |

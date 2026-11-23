@@ -1,1 +1,78 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/nunito';
+
+/*
+ * Cairn design tokens. Rules and usage: docs/DESIGN.md
+ * Light values live in @theme; dark values override the same variables below,
+ * so every utility (bg-surface, text-ink, ...) adapts to the OS theme by itself.
+ */
+@theme {
+    --font-sans: 'Nunito Variable', ui-sans-serif, system-ui, sans-serif;
+
+    /* Surfaces */
+    --color-canvas: #faf7f0;
+    --color-surface: #ffffff;
+    --color-field: #ffffff;
+    --color-tint: #f5e8cf;
+
+    /* Text */
+    --color-ink: #2d261c;
+    --color-ink-muted: #736856;
+
+    /* Borders: `line` is decorative, `line-strong` for form fields (3:1 contrast) */
+    --color-line: #ebe3d2;
+    --color-line-strong: #968a75;
+
+    /* Brand */
+    --color-primary: #94600f;
+    --color-primary-hover: #7a4e0a;
+    --color-primary-ink: #7a4e0a;
+    --color-on-primary: #ffffff;
+    --color-accent: #4f6e6a;
+
+    /* Feedback */
+    --color-success: #2f6b3a;
+    --color-success-soft: #e3f0e3;
+    --color-warning: #a3420c;
+    --color-warning-soft: #fbe7da;
+    --color-danger: #b4362f;
+    --color-danger-soft: #fbe9e7;
+
+    /* Shapes: discreet corners, borders rather than shadows */
+    --radius-control: 4px;
+    --radius-card: 6px;
+}
+
+@layer base {
+    :root {
+        color-scheme: light dark;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --color-canvas: #1a1712;
+            --color-surface: #24201a;
+            --color-field: #1e1b15;
+            --color-tint: #3a2d17;
+
+            --color-ink: #f1ebdf;
+            --color-ink-muted: #b1a690;
+
+            --color-line: #3b342a;
+            --color-line-strong: #857963;
+
+            --color-primary: #e2aa4f;
+            --color-primary-hover: #ebbe73;
+            --color-primary-ink: #ebbe73;
+            --color-on-primary: #2a1b03;
+            --color-accent: #8fb3ae;
+
+            --color-success: #8fcb96;
+            --color-success-soft: #1f3322;
+            --color-warning: #f2a06b;
+            --color-warning-soft: #3a2416;
+            --color-danger: #f08a80;
+            --color-danger-soft: #3a1e1b;
+        }
+    }
+}

@@ -1,38 +1,67 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Log in!{% endblock %}
+{% block title %}Connexion · Cairn{% endblock %}
 
 {% block body %}
-    <form method="post">
-        {% if error %}
-            <div class="alert alert-danger">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
-        {% endif %}
-
-        {% if app.user %}
-            <div class="mb-3">
-                You are logged in as {{ app.user.userIdentifier }}, <a href="{{ logout_path() }}">Logout</a>
+    <main class="flex min-h-screen items-center justify-center px-4 py-12">
+        <div class="w-full max-w-sm">
+            <div class="mb-8 flex flex-col items-center gap-3 text-center">
+                {{ include('_logo.html.twig', {size: 44}) }}
+                <h1 class="text-2xl font-bold">Connexion</h1>
+                <p class="text-sm text-ink-muted">Connecte-toi pour accéder à Cairn.</p>
             </div>
-        {% endif %}
 
-        <h1 class="h3 mb-3 font-weight-normal">Please sign in</h1>
-        <label for="username">Email</label>
-        <input type="email" value="{{ last_username }}" name="_username" id="username" class="form-control" autocomplete="email" required autofocus>
-        <label for="password">Password</label>
-        <input type="password" name="_password" id="password" class="form-control" autocomplete="current-password" required>
-        <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+            <div class="rounded-card border border-line bg-surface p-6">
+                {% if app.user %}
+                    <div class="mb-5 rounded-control bg-tint px-4 py-3 text-sm text-primary-ink">
+                        Tu es déjà connecté en tant que <strong class="font-semibold">{{ app.user.userIdentifier }}</strong>.
+                        <a href="{{ path('app_home') }}" class="font-semibold underline underline-offset-2">Aller à l’accueil</a>
+                        ou <a href="{{ logout_path() }}" class="font-semibold underline underline-offset-2">te déconnecter</a>.
+                    </div>
+                {% endif %}
 
-        {#
-            Uncomment this section and add a remember_me option below your firewall to activate remember me functionality.
-            See https://symfony.com/doc/current/security/remember_me.html
+                {% if error %}
+                    <div role="alert" class="mb-5 flex items-start gap-3 rounded-control bg-danger-soft px-4 py-3 text-sm text-danger">
+                        <svg class="mt-0.5 size-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-11.5a.75.75 0 0 0-1.5 0v4a.75.75 0 0 0 1.5 0v-4ZM10 14.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"/>
+                        </svg>
+                        <p data-test="login-error">
+                            {{ error.messageKey|trans(error.messageData, 'security') }}
+                            Vérifie ton email et ton mot de passe.
+                        </p>
+                    </div>
+                {% endif %}
 
-            <div class="checkbox mb-3">
-                <input type="checkbox" name="_remember_me" id="_remember_me">
-                <label for="_remember_me">Remember me</label>
+                <form method="post" class="flex flex-col gap-4">
+                    <div class="flex flex-col gap-1.5">
+                        <label for="username" class="text-sm font-semibold">Email</label>
+                        <input type="email" value="{{ last_username }}" name="_username" id="username"
+                               autocomplete="email" required autofocus
+                               placeholder="prenom.nom@exemple.fr"
+                               {% if error %}aria-invalid="true"{% endif %}
+                               class="block h-9 w-full rounded-control border border-line-strong bg-field px-3 text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-danger">
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <label for="password" class="text-sm font-semibold">Mot de passe</label>
+                        <input type="password" name="_password" id="password"
+                               autocomplete="current-password" required
+                               {% if error %}aria-invalid="true"{% endif %}
+                               class="block h-9 w-full rounded-control border border-line-strong bg-field px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-danger">
+                    </div>
+
+                    <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+
+                    <button type="submit"
+                            class="mt-2 inline-flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                        Se connecter
+                    </button>
+                </form>
             </div>
-        #}
 
-        <button class="btn btn-lg btn-primary" type="submit">
-            Sign in
-        </button>
-    </form>
+            <p class="mt-6 text-center text-xs text-ink-muted">
+                Pas encore de compte ? Demande à un administrateur de t’en créer un.
+            </p>
+        </div>
+    </main>
 {% endblock %}

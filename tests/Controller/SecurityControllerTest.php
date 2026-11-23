@@ -56,7 +56,7 @@ final class SecurityControllerTest extends WebTestCase
         self::assertResponseRedirects('/login');
         $this->client->followRedirect();
         // Do not reveal whether the user exists
-        self::assertSelectorTextContains('.alert-danger', 'Invalid credentials.');
+        self::assertSelectorTextContains('[data-test="login-error"]', 'Identifiants invalides.');
     }
 
     public function testLoginFailsWithWrongPassword(): void
@@ -65,7 +65,7 @@ final class SecurityControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/login');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.alert-danger', 'Invalid credentials.');
+        self::assertSelectorTextContains('[data-test="login-error"]', 'Identifiants invalides.');
     }
 
     public function testLoginGrantsAccessAndLogoutRevokesIt(): void
@@ -87,7 +87,7 @@ final class SecurityControllerTest extends WebTestCase
     private function submitLoginForm(string $email, string $password): void
     {
         $this->client->request('GET', '/login');
-        $this->client->submitForm('Sign in', [
+        $this->client->submitForm('Se connecter', [
             '_username' => $email,
             '_password' => $password,
         ]);
