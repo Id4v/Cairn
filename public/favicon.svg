@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26">
+    <!-- Cairn mark (see docs/DESIGN.md, "Logo"); colors mirror the primary/accent tokens -->
+    <style>
+        .primary { fill: #94600f; }
+        .accent { fill: #4f6e6a; }
+        @media (prefers-color-scheme: dark) {
+            .primary { fill: #e2aa4f; }
+            .accent { fill: #8fb3ae; }
+        }
+    </style>
+    <ellipse cx="13" cy="21" rx="10" ry="4" class="primary"/>
+    <ellipse cx="13" cy="14.5" rx="7" ry="3.2" class="primary" opacity=".75"/>
+    <ellipse cx="13" cy="9" rx="4.5" ry="2.6" class="accent"/>
+</svg>

@@ -150,6 +150,7 @@ Ne jamais supprimer le focus visible.
 bienvenu avec parcimonie (« Aucune balise pour l'instant. Crée la première pour commencer. »).
 
 **Logo** : trois pierres empilées (ellipses), les deux du bas en `primary`, celle du haut en `accent`.
+Favicon : `public/favicon.svg` (mêmes couleurs, bascule clair/sombre).
 Partial `templates/_logo.html.twig` : `{{ include('_logo.html.twig', {size: 28}) }}`.
 
 ## 7. Textes de l'interface

@@ -22,8 +22,10 @@
 
                 {% if error %}
                     <div role="alert" class="mb-5 flex items-start gap-3 rounded-control bg-danger-soft px-4 py-3 text-sm text-danger">
-                        <svg class="mt-0.5 size-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                            <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-11.5a.75.75 0 0 0-1.5 0v4a.75.75 0 0 0 1.5 0v-4ZM10 14.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"/>
+                        <svg class="mt-0.5 size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M12 8v4"/>
+                            <path d="M12 16h.01"/>
                         </svg>
                         <p data-test="login-error">
                             {{ error.messageKey|trans(error.messageData, 'security') }}
@@ -39,7 +41,7 @@
                                autocomplete="email" required autofocus
                                placeholder="prenom.nom@exemple.fr"
                                {% if error %}aria-invalid="true"{% endif %}
-                               class="block h-9 w-full rounded-control border border-line-strong bg-field px-3 text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-danger">
+                               class="block h-9 w-full rounded-control border border-line-strong bg-field px-3 text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-danger transition-colors duration-150 motion-reduce:transition-none">
                     </div>
 
                     <div class="flex flex-col gap-1.5">
@@ -47,13 +49,13 @@
                         <input type="password" name="_password" id="password"
                                autocomplete="current-password" required
                                {% if error %}aria-invalid="true"{% endif %}
-                               class="block h-9 w-full rounded-control border border-line-strong bg-field px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-danger">
+                               class="block h-9 w-full rounded-control border border-line-strong bg-field px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-danger transition-colors duration-150 motion-reduce:transition-none">
                     </div>
 
                     <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
 
                     <button type="submit"
-                            class="mt-2 inline-flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                            class="mt-2 inline-flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-150 motion-reduce:transition-none">
                         Se connecter
                     </button>
                 </form>
