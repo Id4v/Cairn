@@ -6,8 +6,9 @@ use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
-use Symfony\Component\Console\Attribute\Ask;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\InvalidArgumentException;
+use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -16,16 +17,18 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[AsCommand(
     name: 'app:user:create',
-    description: 'Create a user who can log in to the application',
+    description: 'Crée un utilisateur qui peut se connecter à Cairn',
     help: <<<'HELP'
-        The <info>%command.name%</info> command creates a user able to log in.
+        La commande <info>%command.name%</info> crée un utilisateur capable de se connecter.
 
-        Missing arguments are asked interactively; the password is never echoed:
+        Les informations manquantes ou invalides sont redemandées jusqu'à obtenir une saisie
+        conforme ; le mot de passe n'est jamais affiché et doit être confirmé :
 
           <info>php %command.full_name%</info>
           <info>php %command.full_name% jane@example.com</info>
 
-        Avoid passing the password as an argument: it would end up in your shell history.
+        En mode non interactif (<info>--no-interaction</info>), toute erreur arrête la commande.
+        Évite de passer le mot de passe en argument : il finirait dans l'historique du shell.
         HELP,
 )]
 final readonly class CreateUserCommand
@@ -41,45 +44,130 @@ final readonly class CreateUserCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Argument('Email address used to log in')]
-        #[Ask('Email')]
-        string $email,
-        #[Argument('Plain password (asked without echo when omitted)')]
-        #[Ask('Password', hidden: true)]
-        string $password,
+        InputInterface $input,
+        #[Argument('Adresse email utilisée pour se connecter')]
+        ?string $email = null,
+        #[Argument('Mot de passe en clair (demandé sans écho s\'il est omis)')]
+        ?string $password = null,
     ): int {
-        $user = (new User())->setEmail($email);
+        if (!$input->isInteractive()) {
+            $errors = [
+                ...array_map(static fn (string $m): string => 'Email : '.$m, $this->emailErrors($email ?? '')),
+                ...array_map(static fn (string $m): string => 'Mot de passe : '.$m, $this->passwordErrors($password ?? '')),
+            ];
 
-        $violations = $this->validator->validate($user);
-        $violations->addAll($this->validator->validate($password, [
-            new Assert\NotBlank(),
-            new Assert\Length(min: self::PASSWORD_MIN_LENGTH),
-        ]));
+            if ($errors !== []) {
+                $io->error($errors);
 
-        if (\count($violations) > 0) {
-            $io->error($this->formatViolations($violations));
-
-            return Command::FAILURE;
+                return Command::FAILURE;
+            }
         }
 
+        $email = $this->resolveEmail($io, $email);
+        $password = $this->resolvePassword($io, $password);
+
+        $user = (new User())->setEmail($email);
         $user->setPassword($this->passwordHasher->hashPassword($user, $password));
         $this->entityManager->persist($user);
         $this->entityManager->flush();
 
-        $io->success(\sprintf('User "%s" created.', $email));
+        $io->success(\sprintf('Utilisateur « %s » créé.', $email));
 
         return Command::SUCCESS;
     }
 
     /**
+     * Keeps an email given as argument if valid, otherwise asks until a valid one is entered.
+     */
+    private function resolveEmail(SymfonyStyle $io, ?string $email): string
+    {
+        if ($email !== null) {
+            $errors = $this->emailErrors($email);
+            if ($errors === []) {
+                return $email;
+            }
+            $io->error($errors);
+        }
+
+        $answer = $io->ask('Email', null, fn (?string $value): string => $this->assertValid(
+            $value ?? '',
+            $this->emailErrors($value ?? ''),
+        ));
+
+        return \is_string($answer) ? $answer : throw new \LogicException('The email question must return a string.');
+    }
+
+    /**
+     * Keeps a password given as argument if valid, otherwise asks (hidden, with confirmation)
+     * until a valid password is entered twice identically.
+     */
+    private function resolvePassword(SymfonyStyle $io, ?string $password): string
+    {
+        if ($password !== null) {
+            $errors = $this->passwordErrors($password);
+            if ($errors === []) {
+                return $password;
+            }
+            $io->error($errors);
+        }
+
+        while (true) {
+            $answer = $io->askHidden('Mot de passe', fn (?string $value): string => $this->assertValid(
+                $value ?? '',
+                $this->passwordErrors($value ?? ''),
+            ));
+            $confirmation = $io->askHidden('Confirme le mot de passe');
+
+            if (\is_string($answer) && $answer === $confirmation) {
+                return $answer;
+            }
+
+            $io->error('Les deux mots de passe ne correspondent pas. Recommence.');
+        }
+    }
+
+    /**
+     * Question validator: returns the value when valid, throws to make the question ask again.
+     *
+     * @param list<string> $errors
+     */
+    private function assertValid(string $value, array $errors): string
+    {
+        if ($errors !== []) {
+            throw new InvalidArgumentException(implode("\n", $errors));
+        }
+
+        return $value;
+    }
+
+    /**
      * @return list<string>
      */
-    private function formatViolations(ConstraintViolationListInterface $violations): array
+    private function emailErrors(string $email): array
+    {
+        return $this->messages($this->validator->validate((new User())->setEmail($email)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function passwordErrors(string $password): array
+    {
+        return $this->messages($this->validator->validate($password, [
+            new Assert\NotBlank(),
+            new Assert\Length(min: self::PASSWORD_MIN_LENGTH),
+            new Assert\PasswordStrength(),
+        ]));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function messages(ConstraintViolationListInterface $violations): array
     {
         $messages = [];
         foreach ($violations as $violation) {
-            $field = $violation->getPropertyPath() ?: 'password';
-            $messages[] = \sprintf('%s: %s', $field, $violation->getMessage());
+            $messages[] = (string) $violation->getMessage();
         }
 
         return $messages;

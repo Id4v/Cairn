@@ -13,6 +13,9 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class CreateUserCommandTest extends KernelTestCase
 {
+    private const string EMAIL = 'jane@example.com';
+    private const string PASSWORD = 's3cret-password';
+
     private CommandTester $tester;
 
     protected function setUp(): void
@@ -31,40 +34,120 @@ final class CreateUserCommandTest extends KernelTestCase
 
     public function testCreatesUserFromInteractiveAnswers(): void
     {
-        $this->tester->setInputs(['jane@example.com', 's3cret-password']);
+        $this->tester->setInputs([self::EMAIL, self::PASSWORD, self::PASSWORD]);
 
         $this->tester->execute([]);
 
         $this->tester->assertCommandIsSuccessful();
-        self::assertStringContainsString('User "jane@example.com" created.', $this->tester->getDisplay());
-        self::assertStringNotContainsString('s3cret-password', $this->tester->getDisplay());
+        $display = $this->tester->getDisplay(true);
+        self::assertStringContainsString('Utilisateur « jane@example.com » créé.', $display);
+        self::assertStringNotContainsString(self::PASSWORD, $display);
 
-        $user = self::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'jane@example.com']);
-        self::assertInstanceOf(User::class, $user);
-        self::assertNotSame('s3cret-password', $user->getPassword());
-        self::assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($user, 's3cret-password'));
+        $user = $this->findUser(self::EMAIL);
+        self::assertNotSame(self::PASSWORD, $user->getPassword());
+        self::assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($user, self::PASSWORD));
         self::assertSame(['ROLE_USER'], $user->getRoles());
     }
 
-    public function testRejectsDuplicateEmail(): void
+    public function testAsksAgainUntilEmailIsValid(): void
     {
-        $this->tester->execute(['email' => 'jane@example.com', 'password' => 's3cret-password'], ['interactive' => false]);
+        $this->tester->setInputs(['', 'not-an-email', self::EMAIL, self::PASSWORD, self::PASSWORD]);
+
+        $this->tester->execute([]);
+
         $this->tester->assertCommandIsSuccessful();
-
-        $status = $this->tester->execute(['email' => 'jane@example.com', 'password' => 'other-password'], ['interactive' => false]);
-
-        self::assertSame(Command::FAILURE, $status);
-        self::assertStringContainsString('A user with this email already exists.', $this->tester->getDisplay());
+        self::assertStringContainsString("Cette valeur n'est pas une adresse e-mail valide.", $this->tester->getDisplay(true));
+        $this->findUser(self::EMAIL);
     }
 
-    public function testRejectsInvalidEmailAndShortPassword(): void
+    public function testAsksAgainWhenEmailIsAlreadyUsed(): void
+    {
+        $this->createUser(self::EMAIL);
+        $this->tester->setInputs([self::EMAIL, 'other@example.com', self::PASSWORD, self::PASSWORD]);
+
+        $this->tester->execute([]);
+
+        $this->tester->assertCommandIsSuccessful();
+        self::assertStringContainsString('Un utilisateur utilise déjà cet email.', $this->tester->getDisplay(true));
+        $this->findUser('other@example.com');
+    }
+
+    public function testAsksAgainWhenEmailArgumentIsInvalid(): void
+    {
+        $this->tester->setInputs([self::EMAIL, self::PASSWORD, self::PASSWORD]);
+
+        $this->tester->execute(['email' => 'not-an-email']);
+
+        $this->tester->assertCommandIsSuccessful();
+        self::assertStringContainsString("Cette valeur n'est pas une adresse e-mail valide.", $this->tester->getDisplay(true));
+        $this->findUser(self::EMAIL);
+    }
+
+    public function testAsksAgainUntilPasswordIsStrongEnough(): void
+    {
+        $this->tester->setInputs([self::EMAIL, 'short', 'password', self::PASSWORD, self::PASSWORD]);
+
+        $this->tester->execute([]);
+
+        $this->tester->assertCommandIsSuccessful();
+        $display = $this->tester->getDisplay(true);
+        self::assertStringContainsString('Cette chaîne est trop courte.', $display);
+        self::assertStringContainsString('La force du mot de passe est trop faible.', $display);
+        self::assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($this->findUser(self::EMAIL), self::PASSWORD));
+    }
+
+    public function testAsksAgainWhenConfirmationDoesNotMatch(): void
+    {
+        $this->tester->setInputs([self::EMAIL, self::PASSWORD, 'something-else', self::PASSWORD, self::PASSWORD]);
+
+        $this->tester->execute([]);
+
+        $this->tester->assertCommandIsSuccessful();
+        self::assertStringContainsString('Les deux mots de passe ne correspondent pas.', $this->tester->getDisplay(true));
+        self::assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($this->findUser(self::EMAIL), self::PASSWORD));
+    }
+
+    public function testNonInteractiveModeFailsOnInvalidInput(): void
     {
         $status = $this->tester->execute(['email' => 'not-an-email', 'password' => 'short'], ['interactive' => false]);
 
         self::assertSame(Command::FAILURE, $status);
         $display = $this->tester->getDisplay(true);
-        self::assertStringContainsString('email:', $display);
-        self::assertStringContainsString('password:', $display);
+        self::assertStringContainsString('Email : ', $display);
+        self::assertStringContainsString('Mot de passe : ', $display);
         self::assertSame(0, self::getContainer()->get(UserRepository::class)->count([]));
+    }
+
+    public function testNonInteractiveModeFailsOnDuplicateEmail(): void
+    {
+        $this->createUser(self::EMAIL);
+
+        $status = $this->tester->execute(['email' => self::EMAIL, 'password' => self::PASSWORD], ['interactive' => false]);
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertStringContainsString('Un utilisateur utilise déjà cet email.', $this->tester->getDisplay(true));
+        self::assertSame(1, self::getContainer()->get(UserRepository::class)->count([]));
+    }
+
+    public function testNonInteractiveModeCreatesUserFromValidArguments(): void
+    {
+        $this->tester->execute(['email' => self::EMAIL, 'password' => self::PASSWORD], ['interactive' => false]);
+
+        $this->tester->assertCommandIsSuccessful();
+        $this->findUser(self::EMAIL);
+    }
+
+    private function createUser(string $email): void
+    {
+        $this->tester->execute(['email' => $email, 'password' => self::PASSWORD], ['interactive' => false]);
+        $this->tester->assertCommandIsSuccessful();
+    }
+
+    private function findUser(string $email): User
+    {
+        $user = self::getContainer()->get(UserRepository::class)->findOneBy(['email' => $email]);
+        self::assertInstanceOf(User::class, $user);
+
+        return $user;
     }
 }
