@@ -1,0 +1,27 @@
+{#
+ # Renders session flash messages. Supported types: success, warning, danger (alias: error), info.
+ # Usage in a controller: $this->addFlash('success', 'Utilisateur créé.');
+ #}
+{% set flash_styles = {
+    success: {classes: 'bg-success-soft text-success', role: 'status', icon: 'lucide:circle-check'},
+    warning: {classes: 'bg-warning-soft text-warning', role: 'alert', icon: 'lucide:triangle-alert'},
+    danger: {classes: 'bg-danger-soft text-danger', role: 'alert', icon: 'lucide:circle-alert'},
+    error: {classes: 'bg-danger-soft text-danger', role: 'alert', icon: 'lucide:circle-alert'},
+    info: {classes: 'border border-line bg-surface text-ink', role: 'status', icon: 'lucide:info', icon_class: 'text-accent'},
+} %}
+
+{% set flashes = app.flashes %}
+{% if flashes is not empty %}
+    <div class="mb-6 flex flex-col gap-3" data-test="flash-messages">
+        {% for type, messages in flashes %}
+            {% set style = flash_styles[type] ?? flash_styles.info %}
+            {% for message in messages %}
+                <div role="{{ style.role }}" data-flash-type="{{ type }}"
+                     class="flex items-start gap-3 rounded-control px-4 py-3 text-sm {{ style.classes }}">
+                    {{ ux_icon(style.icon, {class: 'mt-0.5 size-4 shrink-0 ' ~ (style.icon_class ?? ''), 'aria-hidden': 'true'}) }}
+                    <p>{{ message }}</p>
+                </div>
+            {% endfor %}
+        {% endfor %}
+    </div>
+{% endif %}

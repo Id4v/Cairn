@@ -1,0 +1,22 @@
+{# Light / dark / system theme switcher, driven by assets/controllers/theme_controller.js #}
+{% set theme_options = [
+    {value: 'system', label: 'Thème du système', icon: 'lucide:monitor'},
+    {value: 'light', label: 'Thème clair', icon: 'lucide:sun'},
+    {value: 'dark', label: 'Thème sombre', icon: 'lucide:moon'},
+] %}
+
+<div data-controller="theme" role="group" aria-label="Thème d’affichage"
+     class="inline-flex items-center gap-0.5 rounded-control border border-line bg-surface p-0.5">
+    {% for option in theme_options %}
+        <button type="button"
+                data-theme-target="option"
+                data-action="theme#select"
+                data-theme-theme-param="{{ option.value }}"
+                aria-pressed="{{ option.value == 'system' ? 'true' : 'false' }}"
+                aria-label="{{ option.label }}"
+                title="{{ option.label }}"
+                class="inline-flex size-7 cursor-pointer items-center justify-center rounded-control text-ink-muted transition-colors duration-150 motion-reduce:transition-none hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-pressed:bg-tint aria-pressed:text-primary-ink">
+            {{ ux_icon(option.icon, {class: 'size-4', 'aria-hidden': 'true'}) }}
+        </button>
+    {% endfor %}
+</div>

@@ -28,8 +28,12 @@ police arrondie et du ton des textes, **pas** d'effets visuels.
   contenu (menu déroulant, modale, toast), seul cas où une ombre (`shadow-md`) est permise.
 - **Couleur parcimonieuse** : l'ocre signale l'action et l'état actif ; les teintes douces
   (`bg-tint`, `bg-*-soft`) servent aux états et badges ; tout le reste est en neutres sable.
-- **Icônes** : un seul jeu, au trait (outline), épaisseur régulière, taille 16 à 20px, de la couleur
-  du texte qu'elles accompagnent. Pas d'icônes pleines multicolores ni d'emoji dans l'interface.
+- **Icônes** : uniquement le jeu **[Lucide](https://lucide.dev/icons/)** (au trait, épaisseur 2),
+  via Symfony UX Icons : `{{ ux_icon('lucide:sun', {class: 'size-4', 'aria-hidden': 'true'}) }}`.
+  Taille 16 à 20px (`size-4` / `size-5`), couleur héritée du texte. Pas de SVG d'icône écrit à la
+  main, pas d'icônes pleines ni d'emoji. En dev, une nouvelle icône est téléchargée et enregistrée
+  dans `assets/icons/lucide/` au premier affichage : commiter ce fichier avec le template. Icône
+  décorative : `aria-hidden`; bouton-icône seul : `aria-label` sur le bouton.
 - **Illustrations** : rares, en aplats limités à la palette (comme le logo aux trois pierres).
   Pas de photos d'ambiance ni d'illustrations 3D.
 - **Mouvement** : transitions courtes (150 à 200ms) sur la couleur ou l'opacité au survol et au
@@ -73,9 +77,15 @@ Règles :
 
 ### Thème sombre
 
-Clair et sombre suivent le réglage du système (`prefers-color-scheme`). Pas de variante `dark:` dans
-les templates pour les couleurs : les tokens basculent déjà. N'utiliser `dark:` que pour un cas
-réellement spécifique (une image, une illustration).
+Par défaut, le thème suit le réglage du système. L'utilisateur peut forcer clair ou sombre avec le
+sélecteur de thème (`templates/_theme_switcher.html.twig`, présent dans l'en-tête et sur la page de
+connexion) ; son choix est mémorisé dans le navigateur (`localStorage`, clé `cairn-theme`) et
+appliqué avant le premier affichage par un script en tête de `base.html.twig`.
+
+Techniquement, chaque token est un `light-dark(<clair>, <sombre>)` et `<html data-theme="light|dark">`
+fixe le `color-scheme`. Pas de variante `dark:` dans les templates pour les couleurs : les tokens
+basculent déjà. N'utiliser `dark:` (qui suit le même choix) que pour un cas réellement spécifique
+(une image, une illustration).
 
 ## 3. Typographie
 
@@ -113,6 +123,42 @@ réellement spécifique (une image, une illustration).
 - Formulaires : une colonne, largeur max `max-w-md`, label au-dessus du champ.
 - Responsive : l'outil doit rester utilisable sur mobile (≥ 375px), mais le bureau est la cible
   principale.
+
+### Layouts
+
+Deux niveaux de gabarit, à réutiliser plutôt que recopier :
+
+- **`base.html.twig`** : la coquille HTML commune (langue, viewport, favicon, assets Vite, fond et
+  police). Bloc `body` libre. À étendre directement **uniquement** pour les pages hors application,
+  sans en-tête : connexion, erreurs, pages publiques.
+- **`layouts/app.html.twig`** : toutes les pages de l'application connectée. Il ajoute le lien
+  d'évitement « Aller au contenu », l'en-tête (logo, navigation, utilisateur, déconnexion), les
+  messages flash et la ligne de titre. Une page définit :
+  - `page_title` (obligatoire) : affiché en `<h1>` et repris dans `<title>` (« Accueil · Cairn ») ;
+  - `page_actions` (optionnel) : boutons alignés à droite du titre, un seul primaire ;
+  - `content` : le contenu de la page ;
+  - `page_header` : à surcharger seulement pour remplacer toute la ligne de titre.
+
+```twig
+{% extends 'layouts/app.html.twig' %}
+
+{% block page_title %}Balises{% endblock %}
+
+{% block page_actions %}
+    <a href="{{ path('app_marker_new') }}" class="…bouton primaire…">Ajouter</a>
+{% endblock %}
+
+{% block content %}…{% endblock %}
+```
+
+Partials associés :
+
+- `_theme_switcher.html.twig` : sélecteur système / clair / sombre (contrôleur Stimulus `theme`).
+- `layouts/_header.html.twig` : la navigation principale est la liste `nav_items` en tête du
+  fichier ; ajouter une entrée `{route, label}` par nouvelle section. L'entrée de la route courante
+  reçoit `aria-current="page"` et le style actif (`bg-tint text-primary-ink`).
+- `layouts/_flash_messages.html.twig` : affiche les messages de `addFlash()` avec les types
+  `success`, `warning`, `danger` (alias `error`) et `info` ; un type inconnu est rendu comme `info`.
 
 ## 6. Composants
 

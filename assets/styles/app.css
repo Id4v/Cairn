@@ -3,44 +3,58 @@
 
 /*
  * Cairn design tokens. Rules and usage: docs/DESIGN.md
- * Light values live in @theme; dark values override the same variables below,
- * so every utility (bg-surface, text-ink, ...) adapts to the OS theme by itself.
+ * Each color is light-dark(<light>, <dark>): the browser picks the value from the
+ * active `color-scheme`, which follows the OS by default and is forced by
+ * <html data-theme="light|dark"> when the user picks a theme (theme switcher).
  */
 @theme {
     --font-sans: 'Nunito Variable', ui-sans-serif, system-ui, sans-serif;
 
     /* Surfaces */
-    --color-canvas: #faf7f0;
-    --color-surface: #ffffff;
-    --color-field: #ffffff;
-    --color-tint: #f5e8cf;
+    --color-canvas: light-dark(#faf7f0, #1a1712);
+    --color-surface: light-dark(#ffffff, #24201a);
+    --color-field: light-dark(#ffffff, #1e1b15);
+    --color-tint: light-dark(#f5e8cf, #3a2d17);
 
     /* Text */
-    --color-ink: #2d261c;
-    --color-ink-muted: #736856;
+    --color-ink: light-dark(#2d261c, #f1ebdf);
+    --color-ink-muted: light-dark(#736856, #b1a690);
 
     /* Borders: `line` is decorative, `line-strong` for form fields (3:1 contrast) */
-    --color-line: #ebe3d2;
-    --color-line-strong: #968a75;
+    --color-line: light-dark(#ebe3d2, #3b342a);
+    --color-line-strong: light-dark(#968a75, #857963);
 
     /* Brand */
-    --color-primary: #94600f;
-    --color-primary-hover: #7a4e0a;
-    --color-primary-ink: #7a4e0a;
-    --color-on-primary: #ffffff;
-    --color-accent: #4f6e6a;
+    --color-primary: light-dark(#94600f, #e2aa4f);
+    --color-primary-hover: light-dark(#7a4e0a, #ebbe73);
+    --color-primary-ink: light-dark(#7a4e0a, #ebbe73);
+    --color-on-primary: light-dark(#ffffff, #2a1b03);
+    --color-accent: light-dark(#4f6e6a, #8fb3ae);
 
     /* Feedback */
-    --color-success: #2f6b3a;
-    --color-success-soft: #e3f0e3;
-    --color-warning: #a3420c;
-    --color-warning-soft: #fbe7da;
-    --color-danger: #b4362f;
-    --color-danger-soft: #fbe9e7;
+    --color-success: light-dark(#2f6b3a, #8fcb96);
+    --color-success-soft: light-dark(#e3f0e3, #1f3322);
+    --color-warning: light-dark(#a3420c, #f2a06b);
+    --color-warning-soft: light-dark(#fbe7da, #3a2416);
+    --color-danger: light-dark(#b4362f, #f08a80);
+    --color-danger-soft: light-dark(#fbe9e7, #3a1e1b);
 
     /* Shapes: discreet corners, borders rather than shadows */
     --radius-control: 4px;
     --radius-card: 6px;
+}
+
+/* `dark:` utilities follow the same choice as the tokens */
+@custom-variant dark {
+    &:where([data-theme='dark'], [data-theme='dark'] *) {
+        @slot;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        &:where(:root:not([data-theme='light']) *) {
+            @slot;
+        }
+    }
 }
 
 @layer base {
@@ -48,31 +62,11 @@
         color-scheme: light dark;
     }
 
-    @media (prefers-color-scheme: dark) {
-        :root {
-            --color-canvas: #1a1712;
-            --color-surface: #24201a;
-            --color-field: #1e1b15;
-            --color-tint: #3a2d17;
+    :root[data-theme='light'] {
+        color-scheme: light;
+    }
 
-            --color-ink: #f1ebdf;
-            --color-ink-muted: #b1a690;
-
-            --color-line: #3b342a;
-            --color-line-strong: #857963;
-
-            --color-primary: #e2aa4f;
-            --color-primary-hover: #ebbe73;
-            --color-primary-ink: #ebbe73;
-            --color-on-primary: #2a1b03;
-            --color-accent: #8fb3ae;
-
-            --color-success: #8fcb96;
-            --color-success-soft: #1f3322;
-            --color-warning: #f2a06b;
-            --color-warning-soft: #3a2416;
-            --color-danger: #f08a80;
-            --color-danger-soft: #3a1e1b;
-        }
+    :root[data-theme='dark'] {
+        color-scheme: dark;
     }
 }

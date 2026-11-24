@@ -22,11 +22,7 @@
 
                 {% if error %}
                     <div role="alert" class="mb-5 flex items-start gap-3 rounded-control bg-danger-soft px-4 py-3 text-sm text-danger">
-                        <svg class="mt-0.5 size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="12" r="9"/>
-                            <path d="M12 8v4"/>
-                            <path d="M12 16h.01"/>
-                        </svg>
+                        {{ ux_icon('lucide:circle-alert', {class: 'mt-0.5 size-4 shrink-0', 'aria-hidden': 'true'}) }}
                         <p data-test="login-error">
                             {{ error.messageKey|trans(error.messageData, 'security') }}
                             Vérifie ton email et ton mot de passe.
@@ -64,6 +60,10 @@
             <p class="mt-6 text-center text-xs text-ink-muted">
                 Pas encore de compte ? Demande à un administrateur de t’en créer un.
             </p>
+
+            <div class="mt-6 flex justify-center">
+                {{ include('_theme_switcher.html.twig') }}
+            </div>
         </div>
     </main>
 {% endblock %}

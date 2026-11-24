@@ -1,10 +1,15 @@
-{% extends 'base.html.twig' %}
+{% extends 'layouts/app.html.twig' %}
 
-{% block title %}Cairn{% endblock %}
+{% block page_title %}Accueil{% endblock %}
 
-{% block body %}
-    <p>
-        Logged in as {{ app.user.userIdentifier }} -
-        <a href="{{ logout_path() }}">Logout</a>
-    </p>
+{% block content %}
+    <section class="rounded-card border border-line bg-surface px-6 py-12 text-center">
+        <div class="mx-auto flex max-w-md flex-col items-center gap-3">
+            {{ include('_logo.html.twig', {size: 40}) }}
+            <h2 class="text-lg font-semibold">Bienvenue sur Cairn</h2>
+            <p class="text-sm text-ink-muted">
+                Le sentier est encore vierge : les premiers outils apparaîtront ici dès qu’ils seront prêts.
+            </p>
+        </div>
+    </section>
 {% endblock %}

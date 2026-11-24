@@ -1,0 +1,39 @@
+{# Main navigation: add an entry here for each new section of the app. #}
+{% set nav_items = [
+    {route: 'app_home', label: 'Accueil'},
+] %}
+
+<header class="border-b border-line bg-surface">
+    <div class="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
+        <a href="{{ path('app_home') }}"
+           aria-label="Cairn, retour à l’accueil"
+           class="flex shrink-0 items-center gap-2 rounded-control text-lg font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            {{ include('_logo.html.twig', {size: 26}) }}
+            <span class="hidden sm:inline">Cairn</span>
+        </a>
+
+        <nav aria-label="Navigation principale" class="flex items-center gap-1 text-sm">
+            {% for item in nav_items %}
+                {% set active = app.current_route == item.route %}
+                <a href="{{ path(item.route) }}"
+                   {% if active %}aria-current="page"{% endif %}
+                   class="rounded-control px-3 py-1.5 font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {{ active ? 'bg-tint text-primary-ink' : 'text-ink-muted hover:bg-tint hover:text-ink' }}">
+                    {{ item.label }}
+                </a>
+            {% endfor %}
+        </nav>
+
+        <div class="ml-auto flex items-center gap-2 text-sm sm:gap-3">
+            {{ include('_theme_switcher.html.twig') }}
+
+            {% if app.user %}
+                <span class="hidden text-ink-muted md:inline" data-test="current-user">{{ app.user.userIdentifier }}</span>
+                <a href="{{ logout_path() }}"
+                   class="inline-flex h-8 shrink-0 items-center gap-2 rounded-control border border-line-strong px-2 font-semibold whitespace-nowrap text-ink transition-colors duration-150 motion-reduce:transition-none hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:px-3">
+                    {{ ux_icon('lucide:log-out', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                    <span class="sr-only sm:not-sr-only">Se déconnecter</span>
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</header>

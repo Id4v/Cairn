@@ -3,8 +3,17 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{% block title %}Welcome!{% endblock %}</title>
+        <title>{% block title %}Cairn{% endblock %}</title>
         <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+        {# Apply the theme chosen with the theme switcher before first paint (no flash). Keep in sync with assets/controllers/theme_controller.js #}
+        <script>
+            try {
+                const theme = localStorage.getItem('cairn-theme');
+                if (theme === 'light' || theme === 'dark') {
+                    document.documentElement.dataset.theme = theme;
+                }
+            } catch (e) {}
+        </script>
         {% block stylesheets %}
             {{ reprise_entry_link_tags('app') }}
         {% endblock %}

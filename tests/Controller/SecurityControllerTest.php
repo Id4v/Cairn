@@ -47,6 +47,7 @@ final class SecurityControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('form input[name="_username"]');
+        self::assertSelectorCount(3, '[data-controller="theme"] button[data-theme-target="option"]');
     }
 
     public function testLoginFailsWithUnknownEmail(): void
