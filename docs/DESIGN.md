@@ -15,6 +15,29 @@ Les valeurs concrètes (couleurs, police, arrondis) sont définies **une seule f
 - **Densité** : équilibrée. Espacements confortables par défaut, mais tableaux et listes compacts
   dès qu'il y a de la donnée à parcourir.
 
+### Style graphique : flat chaleureux
+
+Cairn suit un **flat design chaleureux**. La chaleur vient de la palette (ocre, neutres sable), de la
+police arrondie et du ton des textes, **pas** d'effets visuels.
+
+- **Aplats** : chaque surface a une couleur unie (`bg-canvas`, `bg-surface`, `bg-tint`). Pas de
+  dégradés, de textures, de transparences décoratives, de flou ni de verre dépoli.
+- **Structure par les traits** : on sépare et on groupe avec des bordures fines (`border-line`,
+  1px) et l'espacement, pas avec des ombres ni des fonds empilés.
+- **Profondeur minimale** : tout est au même niveau, sauf ce qui flotte réellement au-dessus du
+  contenu (menu déroulant, modale, toast), seul cas où une ombre (`shadow-md`) est permise.
+- **Couleur parcimonieuse** : l'ocre signale l'action et l'état actif ; les teintes douces
+  (`bg-tint`, `bg-*-soft`) servent aux états et badges ; tout le reste est en neutres sable.
+- **Icônes** : un seul jeu, au trait (outline), épaisseur régulière, taille 16 à 20px, de la couleur
+  du texte qu'elles accompagnent. Pas d'icônes pleines multicolores ni d'emoji dans l'interface.
+- **Illustrations** : rares, en aplats limités à la palette (comme le logo aux trois pierres).
+  Pas de photos d'ambiance ni d'illustrations 3D.
+- **Mouvement** : transitions courtes (150 à 200ms) sur la couleur ou l'opacité au survol et au
+  focus. Pas d'animations décoratives, de rebonds ni de parallaxe.
+
+Styles explicitement écartés : néobrutalisme (contours épais, ombres décalées), Material à
+élévations multiples, glassmorphisme, neumorphisme, skeuomorphisme.
+
 ## 2. Couleurs
 
 Toujours utiliser les **tokens sémantiques**, jamais une couleur Tailwind brute (`bg-amber-600`,
@@ -77,7 +100,9 @@ réellement spécifique (une image, une illustration).
 - **Arrondis discrets** : `rounded-control` (4px) pour boutons, champs, badges ;
   `rounded-card` (6px) pour cartes, panneaux, modales.
 - **Bordures plutôt qu'ombres** : une carte = `bg-surface border border-line rounded-card`.
-  Ombre uniquement pour ce qui flotte au-dessus du contenu (menu déroulant, modale) : `shadow-md`.
+  Ombre uniquement pour ce qui flotte au-dessus du contenu (menu déroulant, modale, toast) :
+  `shadow-md`. Voir « Style graphique : flat chaleureux » (section 1).
+- Bordures de 1px. Une épaisseur supérieure est réservée au focus et au liseré d'un élément actif.
 - Pas de dégradés, pas de flou, pas de pilules.
 
 ## 5. Espacement et mise en page
@@ -159,3 +184,6 @@ Partial `templates/_logo.html.twig` : `{{ include('_logo.html.twig', {size: 28})
 | Icône + texte pour les statuts | Information portée par la couleur seule |
 | Tutoiement, phrases courtes | Vouvoiement, jargon technique, « avec succès ! » |
 | Coins à 4–6px | Pilules, grands arrondis |
+| Aplats de couleur unie | Dégradés, textures, flou, verre dépoli |
+| Icônes au trait, couleur du texte | Icônes pleines multicolores, emoji |
+| Transitions de couleur courtes (≤ 200ms) | Animations décoratives, rebonds, parallaxe |
