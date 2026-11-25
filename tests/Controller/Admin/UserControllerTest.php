@@ -51,13 +51,18 @@ final class UserControllerTest extends WebTestCase
         self::assertSelectorExists('nav a[href="/admin/utilisateurs"] svg');
         self::assertSame('Actif', $this->row($crawler, self::ADMIN)->filter('[data-test="user-status"]')->text());
         self::assertSame('Désactivé', $this->row($crawler, self::MEMBER)->filter('[data-test="user-status"]')->text());
-        self::assertCount(0, $this->row($crawler, self::ADMIN)->filter('form, a[aria-label]'), 'No action on your own account.');
+        self::assertCount(0, $this->row($crawler, self::ADMIN)->filter('form, button'), 'No action on your own account.');
     }
 
     public function testAdminInvitesUserWithoutKnowingTheLink(): void
     {
         $this->client->loginUser($this->admin);
-        $this->client->request('GET', '/admin/utilisateurs/inviter');
+        $crawler = $this->client->request('GET', '/admin/utilisateurs');
+
+        // The form lives in a closed dialog opened by the "Inviter" button
+        $dialog = $crawler->filter('dialog#invite-user-dialog');
+        self::assertSame('false', $dialog->attr('data-dialog-open-value'));
+        self::assertSame('invite-user-dialog', $crawler->filter('button[command="show-modal"]')->first()->attr('commandfor'));
 
         $this->client->submitForm('Envoyer l’invitation', ['invite_user[email]' => 'new@example.com', 'invite_user[admin]' => true]);
 
@@ -82,22 +87,34 @@ final class UserControllerTest extends WebTestCase
     public function testInvitationFormRejectsInvalidAndDuplicateEmails(): void
     {
         $this->client->loginUser($this->admin);
-        $this->client->request('GET', '/admin/utilisateurs/inviter');
+        $this->client->request('GET', '/admin/utilisateurs');
 
         $this->client->submitForm('Envoyer l’invitation', ['invite_user[email]' => 'not-an-email']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('main', 'Cette valeur n\'est pas une adresse e-mail valide.');
+        self::assertSelectorExists('dialog#invite-user-dialog[data-dialog-open-value="true"]', 'The dialog reopens with the errors.');
+        self::assertSelectorTextContains('dialog#invite-user-dialog', 'Cette valeur n\'est pas une adresse e-mail valide.');
 
         $this->client->submitForm('Envoyer l’invitation', ['invite_user[email]' => self::ADMIN]);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('main', 'Un utilisateur utilise déjà cet email.');
+        self::assertSelectorTextContains('dialog#invite-user-dialog', 'Un utilisateur utilise déjà cet email.');
         self::assertEmailCount(0);
+    }
+
+    public function testInviteUrlOpensTheDialogDirectly(): void
+    {
+        $this->client->loginUser($this->admin);
+
+        $this->client->request('GET', '/admin/utilisateurs/inviter');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('dialog#invite-user-dialog[data-dialog-open-value="true"]');
+        self::assertSelectorExists('[data-test="users-empty-state"]', 'Only the admin exists: invite the team.');
     }
 
     public function testResendInvitationInvalidatesThePreviousLink(): void
     {
         $this->client->loginUser($this->admin);
-        $this->client->request('GET', '/admin/utilisateurs/inviter');
+        $this->client->request('GET', '/admin/utilisateurs');
         $this->client->submitForm('Envoyer l’invitation', ['invite_user[email]' => 'new@example.com']);
         $firstLink = $this->invitationPath();
 
@@ -153,20 +170,20 @@ final class UserControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="login-error"]', 'Ton compte est désactivé.');
     }
 
-    public function testDeleteRequiresConfirmation(): void
+    public function testDeleteIsConfirmedInADialog(): void
     {
-        $member = self::createActiveUser(self::MEMBER);
+        self::createActiveUser(self::MEMBER);
         $this->client->loginUser($this->admin);
 
         $crawler = $this->client->request('GET', '/admin/utilisateurs');
-        $this->client->click($this->row($crawler, self::MEMBER)->selectLink('')->reduce(
-            static fn (Crawler $link): bool => str_starts_with((string) $link->attr('aria-label'), 'Supprimer')
-        )->link());
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('main', 'sera supprimé définitivement');
+        $row = $this->row($crawler, self::MEMBER);
+        $trigger = $row->filter('button[command="show-modal"]');
+        $dialog = $row->filter('dialog#'.$trigger->attr('commandfor'));
+        self::assertStringContainsString('sera supprimé définitivement', $dialog->text());
         self::assertNotNull(self::findUserByEmail(self::MEMBER), 'Nothing is deleted before confirmation.');
 
-        $this->client->submitForm('Supprimer définitivement');
+        $this->client->submit($dialog->selectButton('Supprimer définitivement')->form());
+
         self::assertResponseRedirects('/admin/utilisateurs');
         self::assertNull(self::findUserByEmail(self::MEMBER));
     }
@@ -178,7 +195,7 @@ final class UserControllerTest extends WebTestCase
 
         $this->client->request('POST', "/admin/utilisateurs/{$id}/activation");
         self::assertResponseStatusCodeSame(403);
-        $this->client->request('GET', "/admin/utilisateurs/{$id}/supprimer");
+        $this->client->request('POST', "/admin/utilisateurs/{$id}/supprimer");
         self::assertResponseStatusCodeSame(403);
         self::assertTrue(self::reloadUser($this->admin)->isEnabled());
     }

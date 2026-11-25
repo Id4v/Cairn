@@ -39,6 +39,9 @@
     --color-danger: light-dark(#b4362f, #f08a80);
     --color-danger-soft: light-dark(#fbe9e7, #3a1e1b);
 
+    /* Dims the page behind a modal or the mobile sidebar (always darkens, in both themes) */
+    --color-scrim: light-dark(rgb(45 38 28 / 0.4), rgb(0 0 0 / 0.6));
+
     /* Shapes: discreet corners, borders rather than shadows */
     --radius-control: 4px;
     --radius-card: 6px;

@@ -11,6 +11,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\ExpressionLanguage\Expression;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -24,23 +25,26 @@ final class UserController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly InvitationManager $invitations,
+        private readonly UserRepository $users,
+        private readonly ClockInterface $clock,
     ) {
     }
 
     #[Route('', name: 'index', methods: ['GET'])]
-    public function index(UserRepository $users, ClockInterface $clock): Response
+    public function index(): Response
     {
-        return $this->render('admin/user/index.html.twig', [
-            'users' => $users->findBy([], ['email' => 'ASC']),
-            'now' => $clock->now(),
-        ]);
+        return $this->renderIndex($this->createInviteForm(new User()), inviteDialogOpen: false);
     }
 
+    /**
+     * The invitation form lives in a dialog of the list page: on GET (direct link) or after a
+     * validation error, the list is rendered with the dialog already open.
+     */
     #[Route('/inviter', name: 'invite', methods: ['GET', 'POST'])]
     public function invite(Request $request): Response
     {
         $user = new User();
-        $form = $this->createForm(InviteUserType::class, $user);
+        $form = $this->createInviteForm($user);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -50,7 +54,7 @@ final class UserController extends AbstractController
             return $this->redirectToRoute('admin_user_index', status: Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('admin/user/invite.html.twig', ['form' => $form]);
+        return $this->renderIndex($form, inviteDialogOpen: true);
     }
 
     #[Route('/{id}/renvoyer-invitation', name: 'resend_invitation', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -98,14 +102,7 @@ final class UserController extends AbstractController
         return $this->redirectToRoute('admin_user_index', status: Response::HTTP_SEE_OTHER);
     }
 
-    #[Route('/{id}/supprimer', name: 'delete', requirements: ['id' => '\d+'], methods: ['GET'])]
-    #[IsGranted(UserVoter::MANAGE, 'user')]
-    public function confirmDelete(User $user): Response
-    {
-        return $this->render('admin/user/delete.html.twig', ['user' => $user]);
-    }
-
-    #[Route('/{id}/supprimer', name: 'delete_confirmed', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/{id}/supprimer', name: 'delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[IsGranted(UserVoter::MANAGE, 'user')]
     #[IsCsrfTokenValid(new Expression('"user-delete-" ~ args["user"].getId()'))]
     public function delete(User $user): Response
@@ -117,5 +114,26 @@ final class UserController extends AbstractController
         $this->addFlash('success', \sprintf('Compte de %s supprimé.', $email));
 
         return $this->redirectToRoute('admin_user_index', status: Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * @param FormInterface<User> $inviteForm
+     */
+    private function renderIndex(FormInterface $inviteForm, bool $inviteDialogOpen): Response
+    {
+        return $this->render('admin/user/index.html.twig', [
+            'users' => $this->users->findBy([], ['email' => 'ASC']),
+            'now' => $this->clock->now(),
+            'invite_form' => $inviteForm,
+            'invite_dialog_open' => $inviteDialogOpen,
+        ]);
+    }
+
+    /**
+     * @return FormInterface<User>
+     */
+    private function createInviteForm(User $user): FormInterface
+    {
+        return $this->createForm(InviteUserType::class, $user, ['action' => $this->generateUrl('admin_user_invite')]);
     }
 }

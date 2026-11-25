@@ -63,6 +63,7 @@ Toujours utiliser les **tokens sémantiques**, jamais une couleur Tailwind brute
 | `text-success` + `bg-success-soft` | Confirmation |
 | `text-warning` + `bg-warning-soft` | Avertissement |
 | `text-danger` + `bg-danger-soft` | Erreur, action destructrice |
+| `bg-scrim` | Voile qui assombrit la page derrière une modale ou le menu mobile (sombre dans les deux thèmes) |
 
 Règles :
 
@@ -197,6 +198,18 @@ applique ces recettes à `form_row()` / `form_widget()` : label, champ, aide, er
 Ne jamais supprimer le focus visible.
 
 **Carte** : `rounded-card border border-line bg-surface p-5`.
+
+**Fenêtre modale** (`templates/_dialog.html.twig`, élément `<dialog>` natif)
+- À utiliser pour les formulaires courts (1 à 3 champs, ex. inviter un utilisateur) et les
+  confirmations (ex. suppression). Un formulaire long ou une consultation gardent une page dédiée.
+- Ouverture et fermeture sans JavaScript, par les commandes natives :
+  `<button type="button" commandfor="id-du-dialog" command="show-modal">` et `command="close"`.
+  Échap et un clic à côté ferment la fenêtre (`closedby="any"`).
+- Contenu : titre (`h2`) et bouton Fermer en en-tête ; boutons en bas à droite, « Annuler » (discret,
+  `command="close"`) puis l'action (un seul bouton primaire, ou destructif pour une suppression).
+- Formulaire : poster vers sa propre route ; en cas d'erreur, réafficher la page avec
+  `open: true` pour rouvrir la fenêtre avec les messages. Mettre `autofocus` sur le premier champ.
+- Seul élément avec une ombre (`shadow-md`) et un fond assombri derrière (`backdrop:bg-scrim`).
 
 **Message flash** : `flex items-center gap-3 rounded-control bg-success-soft px-4 py-3 text-sm text-success`
 (ou `warning` / `danger`), avec une icône en tête.

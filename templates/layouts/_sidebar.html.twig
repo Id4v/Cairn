@@ -15,7 +15,7 @@
 {% set transition = 'transition-colors duration-150 motion-reduce:transition-none' %}
 
 {# Mobile only: dims the content while the sidebar is open over it #}
-<div class="fixed inset-0 z-30 hidden bg-ink/30 max-md:expanded:block" data-action="click->sidebar#close" aria-hidden="true"></div>
+<div class="fixed inset-0 z-30 hidden bg-scrim max-md:expanded:block" data-action="click->sidebar#close" aria-hidden="true"></div>
 
 <aside id="sidebar" aria-label="Menu principal"
        class="fixed inset-y-0 left-0 z-40 flex w-16 flex-col overflow-hidden border-r border-line bg-surface transition-[width] duration-200 motion-reduce:transition-none expanded:w-60 max-md:expanded:shadow-md">

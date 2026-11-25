@@ -1,0 +1,25 @@
+{#
+ # Modal dialog (see docs/DESIGN.md, "Fenêtre modale"). Use with embed:
+ #
+ #   <button type="button" commandfor="my-dialog" command="show-modal">Ouvrir</button>
+ #   {% embed '_dialog.html.twig' with {id: 'my-dialog', title: 'Titre', open: false} %}
+ #       {% block dialog_body %}…{% endblock %}
+ #   {% endembed %}
+ #
+ # Inside the body, a cancel button is: <button type="button" commandfor="my-dialog" command="close">Annuler</button>
+ # `open: true` opens it on page load (e.g. a form re-rendered with validation errors).
+ #}
+<dialog id="{{ id }}" aria-labelledby="{{ id }}-title" closedby="any"
+        data-controller="dialog" data-dialog-open-value="{{ open|default(false) ? 'true' : 'false' }}"
+        class="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-line bg-surface p-0 text-ink shadow-md backdrop:bg-scrim">
+    <div class="flex items-center justify-between gap-4 border-b border-line py-3 pr-3 pl-6">
+        <h2 id="{{ id }}-title" class="text-lg font-semibold">{{ title }}</h2>
+        <button type="button" commandfor="{{ id }}" command="close" aria-label="Fermer"
+                class="inline-flex size-8 cursor-pointer items-center justify-center rounded-control text-ink-muted transition-colors duration-150 motion-reduce:transition-none hover:bg-tint hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            {{ ux_icon('lucide:x', {class: 'size-5', 'aria-hidden': 'true'}) }}
+        </button>
+    </div>
+    <div class="px-6 py-5">
+        {% block dialog_body %}{% endblock %}
+    </div>
+</dialog>
