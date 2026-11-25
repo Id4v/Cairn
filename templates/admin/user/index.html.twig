@@ -1,0 +1,84 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block page_title %}Utilisateurs{% endblock %}
+
+{% block page_actions %}
+    <a href="{{ path('admin_user_invite') }}"
+       class="inline-flex h-9 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary transition-colors duration-150 motion-reduce:transition-none hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+        {{ ux_icon('lucide:user-plus', {class: 'size-4', 'aria-hidden': 'true'}) }}
+        Inviter
+    </a>
+{% endblock %}
+
+{% set badge_classes = {
+    active: 'bg-success-soft text-success',
+    invited: 'bg-tint text-primary-ink',
+    invitation_expired: 'bg-warning-soft text-warning',
+    disabled: 'border border-line text-ink-muted',
+} %}
+
+{% macro action_button(user, route, icon, label, extra_class = '') %}
+    <form method="post" action="{{ path(route, {id: user.id}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('user-action-' ~ user.id) }}">
+        <button type="submit" aria-label="{{ label }}" title="{{ label }}"
+                class="inline-flex size-8 cursor-pointer items-center justify-center rounded-control text-ink-muted transition-colors duration-150 motion-reduce:transition-none hover:bg-tint hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {{ extra_class }}">
+            {{ ux_icon(icon, {class: 'size-4', 'aria-hidden': 'true'}) }}
+        </button>
+    </form>
+{% endmacro %}
+
+{% block content %}
+    <div class="overflow-x-auto rounded-card border border-line bg-surface">
+        <table class="w-full min-w-xl text-left text-sm">
+            <thead class="border-b border-line text-xs font-semibold text-ink-muted">
+                <tr>
+                    <th scope="col" class="px-4 py-2.5 font-semibold">Email</th>
+                    <th scope="col" class="px-4 py-2.5 font-semibold">Rôle</th>
+                    <th scope="col" class="px-4 py-2.5 font-semibold">Statut</th>
+                    <th scope="col" class="px-4 py-2.5 font-semibold">Créé le</th>
+                    <th scope="col" class="px-4 py-2.5 text-right font-semibold"><span class="sr-only">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                    {% set status = user.status(now) %}
+                    {% set is_me = app.user.id == user.id %}
+                    <tr class="border-t border-line first:border-t-0" data-test="user-row" data-email="{{ user.email }}">
+                        <td class="px-4 py-2 font-semibold">
+                            {{ user.email }}
+                            {% if is_me %}<span class="ml-1 text-xs font-normal text-ink-muted">(toi)</span>{% endif %}
+                        </td>
+                        <td class="px-4 py-2 text-ink-muted">{{ user.admin ? 'Administrateur' : 'Utilisateur' }}</td>
+                        <td class="px-4 py-2">
+                            <span class="rounded-control px-2 py-0.5 text-xs font-semibold whitespace-nowrap {{ badge_classes[status.value] }}" data-test="user-status">{{ status.label }}</span>
+                            {% if status.value == 'invited' %}
+                                <span class="ml-1 text-xs whitespace-nowrap text-ink-muted">jusqu’au {{ user.invitationExpiresAt|date('d/m/Y à H:i') }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-2 whitespace-nowrap text-ink-muted">{{ user.createdAt|date('d/m/Y') }}</td>
+                        <td class="px-4 py-2">
+                            {% if is_granted('USER_MANAGE', user) %}
+                                <div class="flex items-center justify-end gap-1">
+                                    {% if user.invitationPending and user.enabled %}
+                                        {{ _self.action_button(user, 'admin_user_resend_invitation', 'lucide:send', 'Renvoyer l’invitation à ' ~ user.email) }}
+                                    {% endif %}
+                                    {{ _self.action_button(user, 'admin_user_toggle_admin',
+                                        user.admin ? 'lucide:shield-minus' : 'lucide:shield-check',
+                                        (user.admin ? 'Retirer le rôle administrateur à ' : 'Nommer administrateur ') ~ user.email) }}
+                                    {{ _self.action_button(user, 'admin_user_toggle_enabled',
+                                        user.enabled ? 'lucide:user-x' : 'lucide:user-check',
+                                        (user.enabled ? 'Désactiver le compte de ' : 'Réactiver le compte de ') ~ user.email) }}
+                                    <a href="{{ path('admin_user_delete', {id: user.id}) }}"
+                                       aria-label="Supprimer le compte de {{ user.email }}" title="Supprimer le compte de {{ user.email }}"
+                                       class="inline-flex size-8 items-center justify-center rounded-control text-danger transition-colors duration-150 motion-reduce:transition-none hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                                        {{ ux_icon('lucide:trash-2', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

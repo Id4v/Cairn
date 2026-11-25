@@ -1,0 +1,62 @@
+{#
+ # Cairn form theme (see docs/DESIGN.md, "Champ de formulaire"). Registered globally in config/packages/twig.yaml.
+ # Buttons are written in the page templates, not with SubmitType.
+ #}
+{% use 'form_div_layout.html.twig' %}
+
+{%- block form_row -%}
+    <div class="flex flex-col gap-1.5">
+        {{- form_label(form) -}}
+        {{- form_widget(form) -}}
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock form_row -%}
+
+{%- block form_label -%}
+    {%- set label_attr = label_attr|merge({class: ('text-sm font-semibold ' ~ label_attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock form_label -%}
+
+{%- block form_widget_simple -%}
+    {%- set attr = attr|merge({
+        class: ('block h-9 w-full rounded-control border bg-field px-3 text-ink placeholder:text-ink-muted transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ' ~ (errors|length ? 'border-danger' : 'border-line-strong') ~ ' ' ~ attr.class|default(''))|trim,
+    }) -%}
+    {%- if errors|length -%}
+        {%- set attr = attr|merge({'aria-invalid': 'true', 'aria-describedby': id ~ '_errors'}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock form_widget_simple -%}
+
+{%- block checkbox_row -%}
+    <div class="flex flex-col gap-1.5">
+        <div class="flex items-start gap-3">
+            {{- form_widget(form) -}}
+            <div class="flex flex-col gap-0.5">
+                {{- form_label(form) -}}
+                {{- form_help(form) -}}
+            </div>
+        </div>
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock checkbox_row -%}
+
+{%- block checkbox_widget -%}
+    {%- set attr = attr|merge({class: ('mt-0.5 size-4 shrink-0 cursor-pointer rounded-control border-line-strong accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ' ~ attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock checkbox_widget -%}
+
+{%- block form_help -%}
+    {%- set help_attr = help_attr|merge({class: ('text-xs text-ink-muted ' ~ help_attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock form_help -%}
+
+{%- block form_errors -%}
+    {%- if errors|length > 0 -%}
+        <ul class="flex flex-col gap-1 text-sm text-danger" {% if form is not rootform %}id="{{ id }}_errors"{% endif %}>
+            {%- for error in errors -%}
+                <li>{{ error.message }}</li>
+            {%- endfor -%}
+        </ul>
+    {%- endif -%}
+{%- endblock form_errors -%}

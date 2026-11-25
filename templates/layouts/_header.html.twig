@@ -1,6 +1,7 @@
-{# Main navigation: add an entry here for each new section of the app. #}
+{# Main navigation: add an entry here for each new section of the app (`role` restricts its visibility). #}
 {% set nav_items = [
     {route: 'app_home', label: 'Accueil'},
+    {route: 'admin_user_index', label: 'Utilisateurs', role: 'ROLE_ADMIN', section: 'admin_user_'},
 ] %}
 
 <header class="border-b border-line bg-surface">
@@ -13,8 +14,8 @@
         </a>
 
         <nav aria-label="Navigation principale" class="flex items-center gap-1 text-sm">
-            {% for item in nav_items %}
-                {% set active = app.current_route == item.route %}
+            {% for item in nav_items|filter(item => item.role is not defined or is_granted(item.role)) %}
+                {% set active = app.current_route == item.route or (item.section is defined and app.current_route starts with item.section) %}
                 <a href="{{ path(item.route) }}"
                    {% if active %}aria-current="page"{% endif %}
                    class="rounded-control px-3 py-1.5 font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {{ active ? 'bg-tint text-primary-ink' : 'text-ink-muted hover:bg-tint hover:text-ink' }}">

@@ -1,0 +1,32 @@
+{#
+ # Layout for public pages outside the app (login, invitation): logo, title, centered card, theme switcher.
+ # Blocks: page_title (required, <h1> and <title>), page_intro, card, footer.
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}
+    {%- set page_title = block('page_title')|striptags|trim -%}
+    {{- page_title ? page_title ~ ' · ' : '' }}Cairn
+{%- endblock %}
+
+{% block body %}
+    <main class="flex min-h-screen items-center justify-center px-4 py-12">
+        <div class="w-full max-w-sm">
+            <div class="mb-8 flex flex-col items-center gap-3 text-center">
+                {{ include('_logo.html.twig', {size: 44}) }}
+                <h1 class="text-2xl font-bold">{% block page_title %}{% endblock %}</h1>
+                {% block page_intro %}{% endblock %}
+            </div>
+
+            <div class="rounded-card border border-line bg-surface p-6">
+                {% block card %}{% endblock %}
+            </div>
+
+            {% block footer %}{% endblock %}
+
+            <div class="mt-6 flex justify-center">
+                {{ include('_theme_switcher.html.twig') }}
+            </div>
+        </div>
+    </main>
+{% endblock %}

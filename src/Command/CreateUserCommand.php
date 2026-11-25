@@ -6,6 +6,7 @@ use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Exception\InvalidArgumentException;
 use Symfony\Component\Console\Input\InputInterface;
@@ -17,9 +18,16 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[AsCommand(
     name: 'app:user:create',
-    description: 'Crée un utilisateur qui peut se connecter à Cairn',
+    description: 'Crée un utilisateur avec mot de passe (réservé à l’initialisation, ex. premier administrateur)',
     help: <<<'HELP'
         La commande <info>%command.name%</info> crée un utilisateur capable de se connecter.
+
+        Elle sert à initialiser Cairn, typiquement pour le premier administrateur :
+
+          <info>php %command.full_name% --admin</info>
+
+        Pour tous les autres comptes, utilise l'invitation depuis l'interface (Utilisateurs > Inviter) :
+        la personne choisit elle-même son mot de passe et personne d'autre ne le connaît.
 
         Les informations manquantes ou invalides sont redemandées jusqu'à obtenir une saisie
         conforme ; le mot de passe n'est jamais affiché et doit être confirmé :
@@ -49,6 +57,8 @@ final readonly class CreateUserCommand
         ?string $email = null,
         #[Argument('Mot de passe en clair (demandé sans écho s\'il est omis)')]
         ?string $password = null,
+        #[Option('Donne le rôle administrateur (gestion des comptes)')]
+        bool $admin = false,
     ): int {
         if (!$input->isInteractive()) {
             $errors = [
@@ -66,12 +76,12 @@ final readonly class CreateUserCommand
         $email = $this->resolveEmail($io, $email);
         $password = $this->resolvePassword($io, $password);
 
-        $user = (new User())->setEmail($email);
+        $user = (new User())->setEmail($email)->setAdmin($admin);
         $user->setPassword($this->passwordHasher->hashPassword($user, $password));
         $this->entityManager->persist($user);
         $this->entityManager->flush();
 
-        $io->success(\sprintf('Utilisateur « %s » créé.', $email));
+        $io->success(\sprintf($admin ? 'Administrateur « %s » créé.' : 'Utilisateur « %s » créé.', $email));
 
         return Command::SUCCESS;
     }

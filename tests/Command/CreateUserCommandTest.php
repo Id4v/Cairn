@@ -137,6 +137,15 @@ final class CreateUserCommandTest extends KernelTestCase
         $this->findUser(self::EMAIL);
     }
 
+    public function testAdminOptionCreatesAnAdministrator(): void
+    {
+        $this->tester->execute(['email' => self::EMAIL, 'password' => self::PASSWORD, '--admin' => true], ['interactive' => false]);
+
+        $this->tester->assertCommandIsSuccessful();
+        self::assertStringContainsString('Administrateur « jane@example.com » créé.', $this->tester->getDisplay(true));
+        self::assertTrue($this->findUser(self::EMAIL)->isAdmin());
+    }
+
     private function createUser(string $email): void
     {
         $this->tester->execute(['email' => $email, 'password' => self::PASSWORD], ['interactive' => false]);

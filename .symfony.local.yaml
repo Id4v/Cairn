@@ -2,3 +2,7 @@
 workers:
     vite:
         cmd: ['npm', 'run', 'dev']
+    # Sends queued emails (invitations...) in dev
+    messenger:
+        cmd: ['symfony', 'console', 'messenger:consume', 'async', '--time-limit=3600']
+        watch: ['config', 'src', 'templates', 'vendor/composer/installed.json']

@@ -1,69 +1,59 @@
-{% extends 'base.html.twig' %}
+{% extends 'layouts/auth.html.twig' %}
 
-{% block title %}Connexion · Cairn{% endblock %}
+{% block page_title %}Connexion{% endblock %}
 
-{% block body %}
-    <main class="flex min-h-screen items-center justify-center px-4 py-12">
-        <div class="w-full max-w-sm">
-            <div class="mb-8 flex flex-col items-center gap-3 text-center">
-                {{ include('_logo.html.twig', {size: 44}) }}
-                <h1 class="text-2xl font-bold">Connexion</h1>
-                <p class="text-sm text-ink-muted">Connecte-toi pour accéder à Cairn.</p>
-            </div>
+{% block page_intro %}
+    <p class="text-sm text-ink-muted">Connecte-toi pour accéder à Cairn.</p>
+{% endblock %}
 
-            <div class="rounded-card border border-line bg-surface p-6">
-                {% if app.user %}
-                    <div class="mb-5 rounded-control bg-tint px-4 py-3 text-sm text-primary-ink">
-                        Tu es déjà connecté en tant que <strong class="font-semibold">{{ app.user.userIdentifier }}</strong>.
-                        <a href="{{ path('app_home') }}" class="font-semibold underline underline-offset-2">Aller à l’accueil</a>
-                        ou <a href="{{ logout_path() }}" class="font-semibold underline underline-offset-2">te déconnecter</a>.
-                    </div>
-                {% endif %}
-
-                {% if error %}
-                    <div role="alert" class="mb-5 flex items-start gap-3 rounded-control bg-danger-soft px-4 py-3 text-sm text-danger">
-                        {{ ux_icon('lucide:circle-alert', {class: 'mt-0.5 size-4 shrink-0', 'aria-hidden': 'true'}) }}
-                        <p data-test="login-error">
-                            {{ error.messageKey|trans(error.messageData, 'security') }}
-                            Vérifie ton email et ton mot de passe.
-                        </p>
-                    </div>
-                {% endif %}
-
-                <form method="post" class="flex flex-col gap-4">
-                    <div class="flex flex-col gap-1.5">
-                        <label for="username" class="text-sm font-semibold">Email</label>
-                        <input type="email" value="{{ last_username }}" name="_username" id="username"
-                               autocomplete="email" required autofocus
-                               placeholder="prenom.nom@exemple.fr"
-                               {% if error %}aria-invalid="true"{% endif %}
-                               class="block h-9 w-full rounded-control border border-line-strong bg-field px-3 text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-danger transition-colors duration-150 motion-reduce:transition-none">
-                    </div>
-
-                    <div class="flex flex-col gap-1.5">
-                        <label for="password" class="text-sm font-semibold">Mot de passe</label>
-                        <input type="password" name="_password" id="password"
-                               autocomplete="current-password" required
-                               {% if error %}aria-invalid="true"{% endif %}
-                               class="block h-9 w-full rounded-control border border-line-strong bg-field px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-danger transition-colors duration-150 motion-reduce:transition-none">
-                    </div>
-
-                    <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
-
-                    <button type="submit"
-                            class="mt-2 inline-flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-150 motion-reduce:transition-none">
-                        Se connecter
-                    </button>
-                </form>
-            </div>
-
-            <p class="mt-6 text-center text-xs text-ink-muted">
-                Pas encore de compte ? Demande à un administrateur de t’en créer un.
-            </p>
-
-            <div class="mt-6 flex justify-center">
-                {{ include('_theme_switcher.html.twig') }}
-            </div>
+{% block card %}
+    {% if app.user %}
+        <div class="mb-5 rounded-control bg-tint px-4 py-3 text-sm text-primary-ink">
+            Tu es déjà connecté en tant que <strong class="font-semibold">{{ app.user.userIdentifier }}</strong>.
+            <a href="{{ path('app_home') }}" class="font-semibold underline underline-offset-2">Aller à l’accueil</a>
+            ou <a href="{{ logout_path() }}" class="font-semibold underline underline-offset-2">te déconnecter</a>.
         </div>
-    </main>
+    {% endif %}
+
+    {% if error %}
+        <div role="alert" class="mb-5 flex items-start gap-3 rounded-control bg-danger-soft px-4 py-3 text-sm text-danger">
+            {{ ux_icon('lucide:circle-alert', {class: 'mt-0.5 size-4 shrink-0', 'aria-hidden': 'true'}) }}
+            <p data-test="login-error">
+                {{ error.messageKey|trans(error.messageData, 'security') }}
+                {% if error.messageKey == 'Invalid credentials.' %}Vérifie ton email et ton mot de passe.{% endif %}
+            </p>
+        </div>
+    {% endif %}
+
+    <form method="post" class="flex flex-col gap-4">
+        <div class="flex flex-col gap-1.5">
+            <label for="username" class="text-sm font-semibold">Email</label>
+            <input type="email" value="{{ last_username }}" name="_username" id="username"
+                   autocomplete="email" required autofocus
+                   placeholder="prenom.nom@exemple.fr"
+                   {% if error %}aria-invalid="true"{% endif %}
+                   class="block h-9 w-full rounded-control border border-line-strong bg-field px-3 text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-danger transition-colors duration-150 motion-reduce:transition-none">
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+            <label for="password" class="text-sm font-semibold">Mot de passe</label>
+            <input type="password" name="_password" id="password"
+                   autocomplete="current-password" required
+                   {% if error %}aria-invalid="true"{% endif %}
+                   class="block h-9 w-full rounded-control border border-line-strong bg-field px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-danger transition-colors duration-150 motion-reduce:transition-none">
+        </div>
+
+        <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+
+        <button type="submit"
+                class="mt-2 inline-flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-150 motion-reduce:transition-none">
+            Se connecter
+        </button>
+    </form>
+{% endblock %}
+
+{% block footer %}
+    <p class="mt-6 text-center text-xs text-ink-muted">
+        Pas encore de compte ? Demande à un administrateur de t’envoyer une invitation.
+    </p>
 {% endblock %}

@@ -1,5 +1,9 @@
 twig:
     file_name_pattern: '*.twig'
+    form_themes: ['form/cairn_theme.html.twig']
+    # Dates are displayed in the team's timezone (stored in UTC)
+    date:
+        timezone: Europe/Paris
 
 when@test:
     twig:

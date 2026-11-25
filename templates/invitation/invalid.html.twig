@@ -1,0 +1,20 @@
+{% extends 'layouts/auth.html.twig' %}
+
+{% block page_title %}Lien plus valable{% endblock %}
+
+{% block card %}
+    <div class="flex flex-col items-center gap-3 text-center">
+        {{ ux_icon('lucide:link-2-off', {class: 'size-6 text-ink-muted', 'aria-hidden': 'true'}) }}
+        <p class="text-sm" data-test="invitation-invalid">
+            Ce lien d’invitation a expiré ou a déjà été utilisé.
+        </p>
+        <p class="text-sm text-ink-muted">
+            Demande à un administrateur de t’envoyer une nouvelle invitation.
+            Si tu as déjà choisi ton mot de passe, connecte-toi directement.
+        </p>
+        <a href="{{ path('app_login') }}"
+           class="mt-2 inline-flex h-9 items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-semibold text-ink transition-colors duration-150 motion-reduce:transition-none hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            Aller à la connexion
+        </a>
+    </div>
+{% endblock %}

@@ -11,6 +11,9 @@ security:
                 class: App\Entity\User
                 property: email
 
+    role_hierarchy:
+        ROLE_ADMIN: ROLE_USER
+
     firewalls:
         dev:
             # Ensure dev tools and static assets are always allowed
@@ -19,6 +22,7 @@ security:
         main:
             lazy: true
             provider: app_user_provider
+            user_checker: App\Security\UserChecker
             form_login:
                 login_path: app_login
                 check_path: app_login
@@ -36,8 +40,10 @@ security:
 
     # Note: Only the *first* matching rule is applied
     access_control:
-        # The login page is the only public page; everything else requires authentication
+        # Public pages: login, and the invitation link used to choose a password
         - { path: ^/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/invitation/, roles: PUBLIC_ACCESS }
+        - { path: ^/admin, roles: ROLE_ADMIN }
         - { path: ^/, roles: ROLE_USER }
 
 when@test:

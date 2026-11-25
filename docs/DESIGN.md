@@ -128,9 +128,12 @@ basculent déjà. N'utiliser `dark:` (qui suit le même choix) que pour un cas r
 
 Deux niveaux de gabarit, à réutiliser plutôt que recopier :
 
-- **`base.html.twig`** : la coquille HTML commune (langue, viewport, favicon, assets Vite, fond et
-  police). Bloc `body` libre. À étendre directement **uniquement** pour les pages hors application,
-  sans en-tête : connexion, erreurs, pages publiques.
+- **`base.html.twig`** : la coquille HTML commune (langue, viewport, favicon, thème, assets Vite,
+  fond et police). Bloc `body` libre. Ne pas l'étendre directement : passer par l'un des deux
+  layouts ci-dessous.
+- **`layouts/auth.html.twig`** : pages publiques hors application (connexion, invitation, pages
+  d'erreur) : logo, titre, carte centrée et sélecteur de thème. Blocs `page_title` (obligatoire),
+  `page_intro`, `card`, `footer`.
 - **`layouts/app.html.twig`** : toutes les pages de l'application connectée. Il ajoute le lien
   d'évitement « Aller au contenu », l'en-tête (logo, navigation, utilisateur, déconnexion), les
   messages flash et la ligne de titre. Une page définit :
@@ -176,6 +179,11 @@ Recettes de base. Quand un motif se répète, en faire un composant Twig plutôt
 `block h-9 w-full rounded-control border border-line-strong bg-field px-3 text-ink placeholder:text-ink-muted`
 - Label : `text-sm font-semibold`, toujours visible (pas de placeholder en guise de label).
 - Erreur : bordure `border-danger` + message `text-sm text-danger` sous le champ.
+
+**Formulaires Symfony** : le thème `templates/form/cairn_theme.html.twig` (enregistré globalement)
+applique ces recettes à `form_row()` / `form_widget()` : label, champ, aide, erreurs (avec
+`aria-invalid` et `aria-describedby`), case à cocher. Écrire les boutons dans le template, pas avec
+`SubmitType`.
 
 **Focus** (tous les éléments interactifs)
 `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`.
