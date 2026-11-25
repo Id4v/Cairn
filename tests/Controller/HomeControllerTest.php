@@ -42,20 +42,20 @@ final class HomeControllerTest extends WebTestCase
         self::assertSelectorExists('main#contenu');
     }
 
-    public function testHeaderShowsActiveNavigationAndCurrentUser(): void
+    public function testSidebarShowsActiveNavigationAndCurrentUser(): void
     {
         $this->client->request('GET', '/');
 
         self::assertSelectorTextSame('nav[aria-label="Navigation principale"] a[aria-current="page"]', 'Accueil');
         self::assertSelectorTextSame('[data-test="current-user"]', self::EMAIL);
-        self::assertSelectorExists('header a[href="/logout"]');
+        self::assertSelectorExists('aside#sidebar a[href="/logout"]');
     }
 
-    public function testHeaderOffersThemeSwitcher(): void
+    public function testSidebarOffersThemeSwitcher(): void
     {
         $crawler = $this->client->request('GET', '/');
 
-        $options = $crawler->filter('header [data-controller="theme"] button[data-theme-target="option"]');
+        $options = $crawler->filter('aside#sidebar [data-controller="theme"] button[data-theme-target="option"]');
         self::assertSame(
             ['system', 'light', 'dark'],
             $options->each(static fn ($button): ?string => $button->attr('data-theme-theme-param')),
@@ -63,6 +63,22 @@ final class HomeControllerTest extends WebTestCase
         self::assertSame(['Thème du système', 'Thème clair', 'Thème sombre'], $options->each(static fn ($button): ?string => $button->attr('aria-label')));
         self::assertCount(3, $options->filter('svg'));
         self::assertStringContainsString("localStorage.getItem('cairn-theme')", $crawler->filter('head script')->text());
+    }
+
+    public function testSidebarCanBeCollapsedAccessibly(): void
+    {
+        $crawler = $this->client->request('GET', '/');
+
+        $toggle = $crawler->filter('aside#sidebar button[data-sidebar-target="toggle"]');
+        self::assertSame('sidebar', $toggle->attr('aria-controls'));
+        self::assertStringContainsString('Replier le menu', $toggle->text());
+        self::assertStringContainsString('Déplier le menu', $toggle->text());
+
+        // Labels stay in the DOM when collapsed (screen-reader only), so every link keeps a name
+        $links = $crawler->filter('nav[aria-label="Navigation principale"] a');
+        self::assertSame(['Accueil'], $links->each(static fn ($link): string => trim($link->text())));
+        self::assertCount(1, $links->filter('svg'));
+        self::assertStringContainsString("localStorage.getItem('cairn-sidebar')", $crawler->filter('head script')->text());
     }
 
     public function testLogoutLinkEndsTheSession(): void

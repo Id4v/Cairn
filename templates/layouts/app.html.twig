@@ -1,5 +1,6 @@
 {#
- # Layout for authenticated pages: header + navigation, flash messages, page header, content.
+ # Layout for authenticated pages: collapsible sidebar (logo, navigation, theme, account), flash messages,
+ # page header, content.
  # Blocks a page can define (see docs/DESIGN.md, "Layouts"):
  #   page_title   - required, rendered as <h1> and reused in <title>
  #   page_actions - optional buttons aligned right of the title
@@ -19,20 +20,24 @@
         Aller au contenu
     </a>
 
-    {{ include('layouts/_header.html.twig') }}
+    <div data-controller="sidebar" data-action="keydown.esc@window->sidebar#close">
+        {{ include('layouts/_sidebar.html.twig') }}
 
-    <main id="contenu" class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        {{ include('layouts/_flash_messages.html.twig') }}
+        <div class="pl-16 transition-[padding] duration-200 motion-reduce:transition-none md:expanded:pl-60">
+            <main id="contenu" class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+                {{ include('layouts/_flash_messages.html.twig') }}
 
-        {% block page_header %}
-            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-                <h1 class="text-2xl font-bold">{% block page_title %}{% endblock %}</h1>
-                <div class="flex flex-wrap items-center gap-2">
-                    {%- block page_actions %}{% endblock -%}
-                </div>
-            </div>
-        {% endblock %}
+                {% block page_header %}
+                    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+                        <h1 class="text-2xl font-bold">{% block page_title %}{% endblock %}</h1>
+                        <div class="flex flex-wrap items-center gap-2">
+                            {%- block page_actions %}{% endblock -%}
+                        </div>
+                    </div>
+                {% endblock %}
 
-        {% block content %}{% endblock %}
-    </main>
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
 {% endblock %}

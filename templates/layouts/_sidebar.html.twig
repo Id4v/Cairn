@@ -1,0 +1,69 @@
+{#
+ # Main navigation. Add an entry per section of the app:
+ #   route   - target route
+ #   label   - visible text (screen-reader only when the sidebar is collapsed)
+ #   icon    - Lucide icon
+ #   role    - optional, entry only shown to users with this role
+ #   section - optional route-name prefix that keeps the entry active on sub-pages
+ #}
+{% set nav_items = [
+    {route: 'app_home', label: 'Accueil', icon: 'lucide:house'},
+    {route: 'admin_user_index', label: 'Utilisateurs', icon: 'lucide:users', role: 'ROLE_ADMIN', section: 'admin_user_'},
+] %}
+
+{% set focus_ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' %}
+{% set transition = 'transition-colors duration-150 motion-reduce:transition-none' %}
+
+{# Mobile only: dims the content while the sidebar is open over it #}
+<div class="fixed inset-0 z-30 hidden bg-ink/30 max-md:expanded:block" data-action="click->sidebar#close" aria-hidden="true"></div>
+
+<aside id="sidebar" aria-label="Menu principal"
+       class="fixed inset-y-0 left-0 z-40 flex w-16 flex-col overflow-hidden border-r border-line bg-surface transition-[width] duration-200 motion-reduce:transition-none expanded:w-60 max-md:expanded:shadow-md">
+    <div class="flex h-16 shrink-0 items-center border-b border-line px-3">
+        <a href="{{ path('app_home') }}" aria-label="Cairn, retour à l’accueil"
+           class="flex h-10 items-center gap-3 rounded-control px-2 text-lg font-bold whitespace-nowrap {{ focus_ring }}">
+            <span class="shrink-0">{{ include('_logo.html.twig', {size: 24}) }}</span>
+            <span class="hidden expanded:inline">Cairn</span>
+        </a>
+    </div>
+
+    <nav aria-label="Navigation principale" class="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
+        {% for item in nav_items|filter(item => item.role is not defined or is_granted(item.role)) %}
+            {% set active = app.current_route == item.route or (item.section is defined and app.current_route starts with item.section) %}
+            <a href="{{ path(item.route) }}" title="{{ item.label }}"
+               data-action="sidebar#close"
+               {% if active %}aria-current="page"{% endif %}
+               class="flex h-10 items-center gap-3 rounded-control px-2.5 text-sm font-semibold whitespace-nowrap {{ transition }} {{ focus_ring }} {{ active ? 'bg-tint text-primary-ink' : 'text-ink-muted hover:bg-tint hover:text-ink' }}">
+                {{ ux_icon(item.icon, {class: 'size-5 shrink-0', 'aria-hidden': 'true'}) }}
+                <span class="sr-only expanded:not-sr-only">{{ item.label }}</span>
+            </a>
+        {% endfor %}
+    </nav>
+
+    <div class="flex shrink-0 flex-col gap-3 border-t border-line px-3 py-3">
+        <div class="flex justify-center expanded:justify-start expanded:px-1">
+            {{ include('_theme_switcher.html.twig', {stack_when_collapsed: true}) }}
+        </div>
+
+        {% if app.user %}
+            <div class="flex items-center gap-1">
+                <span class="hidden min-w-0 flex-1 truncate px-2.5 text-sm text-ink-muted expanded:block"
+                      title="{{ app.user.userIdentifier }}" data-test="current-user">{{ app.user.userIdentifier }}</span>
+                <a href="{{ logout_path() }}" title="Se déconnecter"
+                   class="flex size-10 shrink-0 items-center justify-center rounded-control text-ink-muted {{ transition }} hover:bg-tint hover:text-ink {{ focus_ring }}">
+                    {{ ux_icon('lucide:log-out', {class: 'size-5', 'aria-hidden': 'true'}) }}
+                    <span class="sr-only">Se déconnecter</span>
+                </a>
+            </div>
+        {% endif %}
+
+        <button type="button" data-sidebar-target="toggle" data-action="sidebar#toggle"
+                aria-controls="sidebar" aria-expanded="true"
+                class="flex h-10 cursor-pointer items-center gap-3 rounded-control px-2.5 text-sm font-semibold whitespace-nowrap text-ink-muted {{ transition }} hover:bg-tint hover:text-ink {{ focus_ring }}">
+            {{ ux_icon('lucide:panel-left-close', {class: 'hidden size-5 shrink-0 expanded:block', 'aria-hidden': 'true'}) }}
+            {{ ux_icon('lucide:panel-left-open', {class: 'size-5 shrink-0 expanded:hidden', 'aria-hidden': 'true'}) }}
+            <span class="hidden expanded:inline">Replier le menu</span>
+            <span class="sr-only expanded:hidden">Déplier le menu</span>
+        </button>
+    </div>
+</aside>

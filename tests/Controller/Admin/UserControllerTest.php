@@ -48,6 +48,7 @@ final class UserControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('nav a[aria-current="page"]', 'Utilisateurs');
+        self::assertSelectorExists('nav a[href="/admin/utilisateurs"] svg');
         self::assertSame('Actif', $this->row($crawler, self::ADMIN)->filter('[data-test="user-status"]')->text());
         self::assertSame('Désactivé', $this->row($crawler, self::MEMBER)->filter('[data-test="user-status"]')->text());
         self::assertCount(0, $this->row($crawler, self::ADMIN)->filter('form, a[aria-label]'), 'No action on your own account.');

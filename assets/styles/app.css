@@ -57,6 +57,22 @@
     }
 }
 
+/*
+ * `expanded:` targets the sidebar when it shows labels: on desktop (md+) unless the user
+ * collapsed it (<html data-sidebar="collapsed">), on mobile only while opened (<html data-sidebar-open>).
+ */
+@custom-variant expanded {
+    @media (width >= 48rem) {
+        &:where(:root:not([data-sidebar='collapsed']) *) {
+            @slot;
+        }
+    }
+
+    &:where(:root[data-sidebar-open] *) {
+        @slot;
+    }
+}
+
 @layer base {
     :root {
         color-scheme: light dark;

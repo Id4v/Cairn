@@ -5,12 +5,16 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{% block title %}Cairn{% endblock %}</title>
         <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
-        {# Apply the theme chosen with the theme switcher before first paint (no flash). Keep in sync with assets/controllers/theme_controller.js #}
+        {# Apply the user's display preferences before first paint (no flash).
+         # Keep in sync with assets/controllers/theme_controller.js and sidebar_controller.js #}
         <script>
             try {
                 const theme = localStorage.getItem('cairn-theme');
                 if (theme === 'light' || theme === 'dark') {
                     document.documentElement.dataset.theme = theme;
+                }
+                if (localStorage.getItem('cairn-sidebar') === 'collapsed') {
+                    document.documentElement.dataset.sidebar = 'collapsed';
                 }
             } catch (e) {}
         </script>

@@ -135,8 +135,8 @@ Deux niveaux de gabarit, à réutiliser plutôt que recopier :
   d'erreur) : logo, titre, carte centrée et sélecteur de thème. Blocs `page_title` (obligatoire),
   `page_intro`, `card`, `footer`.
 - **`layouts/app.html.twig`** : toutes les pages de l'application connectée. Il ajoute le lien
-  d'évitement « Aller au contenu », l'en-tête (logo, navigation, utilisateur, déconnexion), les
-  messages flash et la ligne de titre. Une page définit :
+  d'évitement « Aller au contenu », le **menu latéral** (logo, navigation, sélecteur de thème,
+  compte et déconnexion), les messages flash et la ligne de titre. Il n'y a pas d'en-tête horizontal. Une page définit :
   - `page_title` (obligatoire) : affiché en `<h1>` et repris dans `<title>` (« Accueil · Cairn ») ;
   - `page_actions` (optionnel) : boutons alignés à droite du titre, un seul primaire ;
   - `content` : le contenu de la page ;
@@ -157,9 +157,16 @@ Deux niveaux de gabarit, à réutiliser plutôt que recopier :
 Partials associés :
 
 - `_theme_switcher.html.twig` : sélecteur système / clair / sombre (contrôleur Stimulus `theme`).
-- `layouts/_header.html.twig` : la navigation principale est la liste `nav_items` en tête du
-  fichier ; ajouter une entrée `{route, label}` par nouvelle section. L'entrée de la route courante
-  reçoit `aria-current="page"` et le style actif (`bg-tint text-primary-ink`).
+- `layouts/_sidebar.html.twig` : le menu latéral. La navigation est la liste `nav_items` en tête
+  du fichier ; ajouter une entrée `{route, label, icon}` (icône Lucide obligatoire) par nouvelle
+  section, avec `role` pour la restreindre et `section` (préfixe de routes) pour la garder active sur
+  les sous-pages. L'entrée active reçoit `aria-current="page"` et le style `bg-tint text-primary-ink`.
+  - Déplié (240px) : icônes et libellés ; replié (64px) : icônes seules, libellés lus par les
+    lecteurs d'écran, info-bulle au survol. Le logo seul reste visible, sans le nom « Cairn ».
+  - Bureau (≥ 768px) : déplié par défaut, l'état replié est mémorisé (`localStorage`, clé
+    `cairn-sidebar`) et appliqué avant le premier affichage. Mobile : toujours replié ; le bouton
+    l'ouvre par-dessus le contenu (fond assombri, fermeture par Échap, clic à côté ou navigation).
+  - Dans un template, la variante Tailwind `expanded:` cible l'état déplié (ex. `hidden expanded:inline`).
 - `layouts/_flash_messages.html.twig` : affiche les messages de `addFlash()` avec les types
   `success`, `warning`, `danger` (alias `error`) et `info` ; un type inconnu est rendu comme `info`.
 

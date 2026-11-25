@@ -5,8 +5,9 @@
     {value: 'dark', label: 'Thème sombre', icon: 'lucide:moon'},
 ] %}
 
+{# Pass `stack_when_collapsed: true` inside the sidebar: the buttons stack vertically in the icon rail #}
 <div data-controller="theme" role="group" aria-label="Thème d’affichage"
-     class="inline-flex items-center gap-0.5 rounded-control border border-line bg-surface p-0.5">
+     class="inline-flex items-center gap-0.5 rounded-control border border-line bg-surface p-0.5 {{ stack_when_collapsed|default(false) ? 'flex-col expanded:flex-row' : '' }}">
     {% for option in theme_options %}
         <button type="button"
                 data-theme-target="option"
