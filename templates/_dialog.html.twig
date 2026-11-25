@@ -8,8 +8,10 @@
  #
  # Inside the body, a cancel button is: <button type="button" commandfor="my-dialog" command="close">Annuler</button>
  # `open: true` opens it on page load (e.g. a form re-rendered with validation errors).
+ # `described_by`: id of the element that explains the dialog (e.g. the consequence of a confirmation),
+ # read by screen readers when it opens.
  #}
-<dialog id="{{ id }}" aria-labelledby="{{ id }}-title" closedby="any"
+<dialog id="{{ id }}" aria-labelledby="{{ id }}-title"{% if described_by|default(false) %} aria-describedby="{{ described_by }}"{% endif %} closedby="any"
         data-controller="dialog" data-dialog-open-value="{{ open|default(false) ? 'true' : 'false' }}"
         class="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-line bg-surface p-0 text-ink shadow-md backdrop:bg-scrim">
     <div class="flex items-center justify-between gap-4 border-b border-line py-3 pr-3 pl-6">

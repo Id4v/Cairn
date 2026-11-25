@@ -205,6 +205,8 @@ Ne jamais supprimer le focus visible.
 - Ouverture et fermeture sans JavaScript, par les commandes natives :
   `<button type="button" commandfor="id-du-dialog" command="show-modal">` et `command="close"`.
   Échap et un clic à côté ferment la fenêtre (`closedby="any"`).
+- Confirmation : passer `described_by` (id du paragraphe qui décrit la conséquence) pour que les
+  lecteurs d'écran l'annoncent à l'ouverture.
 - Contenu : titre (`h2`) et bouton Fermer en en-tête ; boutons en bas à droite, « Annuler » (discret,
   `command="close"`) puis l'action (un seul bouton primaire, ou destructif pour une suppression).
 - Formulaire : poster vers sa propre route ; en cas d'erreur, réafficher la page avec

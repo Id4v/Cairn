@@ -56,7 +56,7 @@ final class CreateUserCommandTest extends KernelTestCase
         $this->tester->execute([]);
 
         $this->tester->assertCommandIsSuccessful();
-        self::assertStringContainsString("Cette valeur n'est pas une adresse e-mail valide.", $this->tester->getDisplay(true));
+        self::assertStringContainsString('Cette adresse email n’est pas valide. Vérifie-la.', $this->tester->getDisplay(true));
         $this->findUser(self::EMAIL);
     }
 
@@ -79,7 +79,7 @@ final class CreateUserCommandTest extends KernelTestCase
         $this->tester->execute(['email' => 'not-an-email']);
 
         $this->tester->assertCommandIsSuccessful();
-        self::assertStringContainsString("Cette valeur n'est pas une adresse e-mail valide.", $this->tester->getDisplay(true));
+        self::assertStringContainsString('Cette adresse email n’est pas valide. Vérifie-la.', $this->tester->getDisplay(true));
         $this->findUser(self::EMAIL);
     }
 

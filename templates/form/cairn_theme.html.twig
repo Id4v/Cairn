@@ -4,10 +4,16 @@
  #}
 {% use 'form_div_layout.html.twig' %}
 
+{#
+ # The rows below replace Symfony's form_row, which links the help text and the errors to the field:
+ # they do the same with `aria-describedby` (help: `<id>_help`, errors: `<id>_errors`).
+ #}
 {%- block form_row -%}
+    {%- set described_by = (help ? [id ~ '_help'] : [])|merge(errors|length ? [id ~ '_errors'] : []) -%}
+    {%- set widget_attr = described_by is empty ? {} : {attr: {'aria-describedby': described_by|join(' ')}} -%}
     <div class="flex flex-col gap-1.5">
         {{- form_label(form) -}}
-        {{- form_widget(form) -}}
+        {{- form_widget(form, widget_attr) -}}
         {{- form_help(form) -}}
         {{- form_errors(form) -}}
     </div>
@@ -23,15 +29,17 @@
         class: ('block h-9 w-full rounded-control border bg-field px-3 text-ink placeholder:text-ink-muted transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ' ~ (errors|length ? 'border-danger' : 'border-line-strong') ~ ' ' ~ attr.class|default(''))|trim,
     }) -%}
     {%- if errors|length -%}
-        {%- set attr = attr|merge({'aria-invalid': 'true', 'aria-describedby': id ~ '_errors'}) -%}
+        {%- set attr = {'aria-describedby': id ~ '_errors'}|merge(attr)|merge({'aria-invalid': 'true'}) -%}
     {%- endif -%}
     {{- parent() -}}
 {%- endblock form_widget_simple -%}
 
 {%- block checkbox_row -%}
+    {%- set described_by = (help ? [id ~ '_help'] : [])|merge(errors|length ? [id ~ '_errors'] : []) -%}
+    {%- set widget_attr = described_by is empty ? {} : {attr: {'aria-describedby': described_by|join(' ')}} -%}
     <div class="flex flex-col gap-1.5">
         <div class="flex items-start gap-3">
-            {{- form_widget(form) -}}
+            {{- form_widget(form, widget_attr) -}}
             <div class="flex flex-col gap-0.5">
                 {{- form_label(form) -}}
                 {{- form_help(form) -}}

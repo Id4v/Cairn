@@ -92,7 +92,15 @@ final class UserControllerTest extends WebTestCase
         $this->client->submitForm('Envoyer l’invitation', ['invite_user[email]' => 'not-an-email']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists('dialog#invite-user-dialog[data-dialog-open-value="true"]', 'The dialog reopens with the errors.');
-        self::assertSelectorTextContains('dialog#invite-user-dialog', 'Cette valeur n\'est pas une adresse e-mail valide.');
+        self::assertSelectorTextContains('#invite_user_email_errors', 'Cette adresse email n’est pas valide. Vérifie-la.');
+        self::assertSelectorExists(
+            '#invite_user_email[aria-invalid="true"][aria-describedby="invite_user_email_help invite_user_email_errors"]',
+            'Screen readers read both the help and the error.',
+        );
+
+        $this->client->submitForm('Envoyer l’invitation', ['invite_user[email]' => '']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#invite_user_email_errors', 'Indique une adresse email.');
 
         $this->client->submitForm('Envoyer l’invitation', ['invite_user[email]' => self::ADMIN]);
         self::assertResponseStatusCodeSame(422);
@@ -109,6 +117,9 @@ final class UserControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('dialog#invite-user-dialog[data-dialog-open-value="true"]');
         self::assertSelectorExists('[data-test="users-empty-state"]', 'Only the admin exists: invite the team.');
+        self::assertSelectorExists('#invite_user_email[aria-describedby="invite_user_email_help"]', 'The help text is linked to its field.');
+        self::assertSelectorExists('#invite_user_admin[aria-describedby="invite_user_admin_help"]');
+        self::assertSelectorExists('#invite_user_email[placeholder][autofocus]', 'Linking the help keeps the field’s own attributes.');
     }
 
     public function testResendInvitationInvalidatesThePreviousLink(): void
@@ -180,6 +191,8 @@ final class UserControllerTest extends WebTestCase
         $trigger = $row->filter('button[command="show-modal"]');
         $dialog = $row->filter('dialog#'.$trigger->attr('commandfor'));
         self::assertStringContainsString('sera supprimé définitivement', $dialog->text());
+        $description = $dialog->filter('#'.$dialog->attr('aria-describedby'));
+        self::assertStringContainsString('irréversible', $description->text(), 'Screen readers announce the consequence when the dialog opens.');
         self::assertNotNull(self::findUserByEmail(self::MEMBER), 'Nothing is deleted before confirmation.');
 
         $this->client->submit($dialog->selectButton('Supprimer définitivement')->form());

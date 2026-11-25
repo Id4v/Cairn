@@ -24,8 +24,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
     private ?int $id = null;
 
     #[ORM\Column(length: 180)]
-    #[Assert\NotBlank]
-    #[Assert\Email]
+    #[Assert\NotBlank(message: 'Indique une adresse email.')]
+    #[Assert\Email(message: 'Cette adresse email n’est pas valide. Vérifie-la.')]
     #[Assert\Length(max: 180)]
     private ?string $email = null;
 
