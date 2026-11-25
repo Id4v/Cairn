@@ -130,13 +130,18 @@
             "npm run format:check",
             "npm run build:check"
         ],
+        "a11y": [
+            "@test:db",
+            "node tests/a11y/run.mjs"
+        ],
         "qa": [
             "@lint",
             "@composer audit",
             "@cs:check",
             "@front",
             "@phpstan",
-            "@test"
+            "@test",
+            "@a11y"
         ]
     },
     "scripts-descriptions": {
@@ -151,7 +156,8 @@
         "test:db": "Create the test database if needed and run migrations on it",
         "test": "Prepare the test database and run the PHPUnit test suite",
         "front": "Frontend checks: npm audit, Oxlint, Prettier and a Vite build into var/build-check",
-        "qa": "Run all quality checks: lint, audit, coding standards, frontend, PHPStan, tests"
+        "a11y": "Accessibility audit (axe-core, WCAG 2.2 AA, light and dark) of the main pages",
+        "qa": "Run all quality checks: lint, audit, coding standards, frontend, PHPStan, tests, accessibility"
     },
     "conflict": {
         "symfony/symfony": "*"

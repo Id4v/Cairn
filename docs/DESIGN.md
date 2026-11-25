@@ -249,6 +249,18 @@ Partial `templates/_logo.html.twig` : `{{ include('_logo.html.twig', {size: 28})
 - Navigation complète au clavier, focus visible, cibles cliquables d'au moins 24×24px.
 - Respecter `prefers-reduced-motion` : animations courtes (≤ 200ms) et désactivées si demandé.
 
+### Contrôle automatique
+
+`composer a11y` (inclus dans `composer qa`) audite les pages avec **axe-core** (WCAG 2.2 A/AA :
+contrastes, libellés, rôles ARIA…) en thème clair **et** sombre, dans un vrai navigateur, avec les
+assets compilés et des comptes de test. Toute violation fait échouer la QA.
+
+- Les scénarios sont listés dans `tests/a11y/run.mjs` : **ajouter un scénario pour chaque nouvelle
+  page ou état** (modale ouverte, erreur de formulaire, menu replié…).
+- axe-core ne mesure pas le contraste du contour de focus ni la taille des cibles : à vérifier lors
+  des revues de design (plugin d'audit UX/UI, rendu en clair et en sombre).
+- Première installation sur un poste : `npx playwright install chromium --only-shell`.
+
 ## 9. À faire / à éviter
 
 | À faire | À éviter |

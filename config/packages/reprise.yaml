@@ -37,3 +37,5 @@ when@test:
     reprise:
         # Functional tests must not depend on a prior `npm run build`
         strict_mode: false
+        # Assets built by `composer a11y` (tests/a11y/run.mjs), kept apart from public/build used by the dev server
+        output_path: '%kernel.project_dir%/var/a11y/build'
