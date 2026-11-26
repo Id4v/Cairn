@@ -90,6 +90,12 @@ Symfony's coding standard, the `@Symfony` php-cs-fixer ruleset (a PSR-12-derived
 superset). Run `vendor/bin/php-cs-fixer fix` if `friendsofphp/php-cs-fixer` is
 installed; it isn't part of the skeleton by default.
 
+## Project documentation
+
+Functional and technical documentation lives in [`docs/`](docs/README.md), one page per
+feature (e.g. [`docs/clients.md`](docs/clients.md)). Read the relevant page before changing a
+feature, and update it in the same change.
+
 ## UI and design
 
 Before writing or changing any user-facing UI (Twig templates, CSS, Stimulus

@@ -43,6 +43,7 @@
         "symfony/web-link": "8.1.*",
         "symfony/yaml": "8.1.*",
         "twig/extra-bundle": "^2.12|^3.0",
+        "twig/intl-extra": "^3.31",
         "twig/twig": "^2.12|^3.31.1"
     },
     "config": {
@@ -132,6 +133,7 @@
         ],
         "a11y": [
             "@test:db",
+            "@php bin/console cache:clear --env=test --no-debug",
             "node tests/a11y/run.mjs"
         ],
         "qa": [

@@ -1,0 +1,66 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block page_title %}Modifier {{ client.name }}{% endblock %}
+
+{% set focus_ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' %}
+{% set transition = 'transition-colors duration-150 motion-reduce:transition-none' %}
+
+{% block page_header %}
+    <a href="{{ path('client_show', {id: client.id}) }}"
+       class="mb-3 inline-flex items-center gap-1 rounded-control text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+        {{ ux_icon('lucide:arrow-left', {class: 'size-4', 'aria-hidden': 'true'}) }}
+        Retour à la fiche
+    </a>
+    {{ parent() }}
+{% endblock %}
+
+{% block content %}
+    {{ form_start(form, {attr: {class: 'flex max-w-2xl flex-col gap-6', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+
+        <section aria-labelledby="client-form-identity" class="rounded-card border border-line bg-surface p-5">
+            <h2 id="client-form-identity" class="mb-4 text-lg font-semibold">Identité</h2>
+            <div class="flex max-w-md flex-col gap-5">
+                {{ form_row(form.name) }}
+                {{ form_row(form.status) }}
+            </div>
+        </section>
+
+        <section aria-labelledby="client-form-contact" class="rounded-card border border-line bg-surface p-5">
+            <h2 id="client-form-contact" class="mb-4 text-lg font-semibold">Coordonnées</h2>
+            <div class="flex max-w-md flex-col gap-5">
+                {{ form_row(form.email) }}
+                {{ form_row(form.phone) }}
+                {{ form_row(form.website) }}
+            </div>
+        </section>
+
+        <section aria-labelledby="client-form-address" class="rounded-card border border-line bg-surface p-5">
+            <h2 id="client-form-address" class="mb-4 text-lg font-semibold">Adresse</h2>
+            <div class="flex max-w-md flex-col gap-5">
+                {{ form_row(form.address.line1) }}
+                {{ form_row(form.address.line2) }}
+                {{ form_row(form.address.postalCode) }}
+                {{ form_row(form.address.city) }}
+                {{ form_row(form.address.country) }}
+            </div>
+        </section>
+
+        <section aria-labelledby="client-form-notes" class="rounded-card border border-line bg-surface p-5">
+            <h2 id="client-form-notes" class="mb-4 text-lg font-semibold">Notes</h2>
+            {{ form_row(form.notes) }}
+        </section>
+
+        <div class="flex flex-wrap justify-end gap-3">
+            <a href="{{ path('client_show', {id: client.id}) }}"
+               class="inline-flex h-9 items-center rounded-control px-3 text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+                Annuler
+            </a>
+            <button type="submit"
+                    class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover {{ transition }} {{ focus_ring }}">
+                {{ ux_icon('lucide:check', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                Enregistrer
+            </button>
+        </div>
+    {{ form_end(form) }}
+{% endblock %}

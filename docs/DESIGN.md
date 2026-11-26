@@ -189,7 +189,7 @@ Recettes de base. Quand un motif se répète, en faire un composant Twig plutôt
 - Erreur : bordure `border-danger` + message `text-sm text-danger` sous le champ.
 
 **Formulaires Symfony** : le thème `templates/form/cairn_theme.html.twig` (enregistré globalement)
-applique ces recettes à `form_row()` / `form_widget()` : label, champ, aide, erreurs (avec
+applique ces recettes à `form_row()` / `form_widget()` : label, champ, zone de texte, liste déroulante, aide, erreurs (avec
 `aria-invalid` et `aria-describedby`), case à cocher. Écrire les boutons dans le template, pas avec
 `SubmitType`.
 

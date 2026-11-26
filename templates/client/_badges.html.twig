@@ -1,0 +1,17 @@
+{#
+ # Status of a client: commercial status badge, plus an "Archivé" badge when archived.
+ # Usage: {{ include('client/_badges.html.twig', {client: client}) }}
+ #}
+{% set status_classes = {
+    prospect: 'bg-tint text-primary-ink',
+    client: 'bg-success-soft text-success',
+} %}
+<span class="inline-flex flex-wrap items-center gap-1.5">
+    <span class="rounded-control px-2 py-0.5 text-xs font-semibold whitespace-nowrap {{ status_classes[client.status.value] }}" data-test="client-status">{{ client.status.label }}</span>
+    {%- if client.archived %}
+        <span class="inline-flex items-center gap-1 rounded-control border border-line px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-ink-muted" data-test="client-archived">
+            {{- ux_icon('lucide:archive', {class: 'size-3.5', 'aria-hidden': 'true'}) }}
+            Archivé
+        </span>
+    {%- endif %}
+</span>

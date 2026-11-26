@@ -80,6 +80,49 @@ const scenarios = (fixtures) => [
             await page.locator('#invite_user_email_errors').waitFor();
         },
     },
+    { name: 'Clients', admin: true, run: (page) => page.goto(`${BASE_URL}/clients?archived=1`) },
+    {
+        name: 'Clients (aucun résultat)',
+        admin: true,
+        run: (page) => page.goto(`${BASE_URL}/clients?q=introuvable`),
+    },
+    {
+        name: 'Clients (modale création, erreur)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/clients`);
+            await page.getByRole('button', { name: 'Ajouter un client' }).first().click();
+            const dialog = page.getByRole('dialog', { name: 'Ajouter un client' });
+            await dialog.getByRole('button', { name: 'Créer le client' }).click();
+            await page.locator('#new_client_name_errors').waitFor();
+        },
+    },
+    { name: 'Fiche client', admin: true, run: (page) => page.goto(`${BASE_URL}/clients/${fixtures.clientId}`) },
+    {
+        name: 'Fiche client (archivé, vide)',
+        admin: true,
+        run: (page) => page.goto(`${BASE_URL}/clients/${fixtures.archivedClientId}`),
+    },
+    {
+        name: 'Fiche client (modale suppression)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/clients/${fixtures.clientId}`);
+            await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
+            await page.getByRole('dialog').waitFor();
+        },
+    },
+    {
+        name: 'Modification client (erreurs)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/clients/${fixtures.clientId}/modifier`);
+            await page.getByLabel('Nom').fill('');
+            await page.getByLabel('Email').fill('pas-un-email');
+            await page.getByRole('button', { name: 'Enregistrer' }).click();
+            await page.locator('#client_name_errors').waitFor();
+        },
+    },
     {
         name: 'Utilisateurs (modale suppression)',
         admin: true,

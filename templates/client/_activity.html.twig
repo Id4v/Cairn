@@ -1,0 +1,34 @@
+{#
+ # Client history, most recent first (ClientActivity entries, see docs/clients.md).
+ # Usage: {{ include('client/_activity.html.twig', {activities: activities}) }}
+ #}
+{% set field_labels = {email: 'email', phone: 'téléphone', website: 'site web', address: 'adresse'} %}
+
+<ol class="flex flex-col" data-test="client-activity">
+    {% for activity in activities %}
+        {% set details = activity.details %}
+        <li class="flex gap-3 border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0" data-test="client-activity-item" data-type="{{ activity.type.value }}">
+            <span class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-control bg-tint text-primary-ink">
+                {{- ux_icon(activity.type.icon, {class: 'size-4', 'aria-hidden': 'true'}) -}}
+            </span>
+            <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold">{{ activity.type.label }}</p>
+                {% if activity.type.value == 'renamed' %}
+                    <p class="text-sm break-words">« {{ details.from }} » devient « {{ details.to }} »</p>
+                {% elseif activity.type.value == 'status_changed' %}
+                    {% set from = enum('App\\Entity\\ClientStatus').tryFrom(details.from) %}
+                    {% set to = enum('App\\Entity\\ClientStatus').tryFrom(details.to) %}
+                    <p class="text-sm">{{ from ? from.label : details.from }} → {{ to ? to.label : details.to }}</p>
+                {% elseif activity.type.value == 'details_updated' %}
+                    <p class="text-sm">{{ details.fields|map(field => field_labels[field] ?? field)|join(', ', ' et ')|capitalize }}</p>
+                {% endif %}
+                <p class="mt-0.5 text-xs text-ink-muted">
+                    <time datetime="{{ activity.occurredAt|date('c') }}">{{ activity.occurredAt|date('d/m/Y à H:i') }}</time>
+                    {%- if activity.actorLabel %} · par {{ activity.actorLabel }}{% endif %}
+                </p>
+            </div>
+        </li>
+    {% else %}
+        <li class="text-sm text-ink-muted">Aucun événement enregistré.</li>
+    {% endfor %}
+</ol>
