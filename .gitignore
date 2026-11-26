@@ -26,6 +26,9 @@
 phpstan.neon
 ###< phpstan/phpstan ###
 
+# Local PHP settings for the Symfony CLI web server (see docs/README.md)
+/php.ini
+
 ###> symfony/reprise ###
 /node_modules/
 /public/build/

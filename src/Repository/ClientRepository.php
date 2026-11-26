@@ -25,6 +25,9 @@ class ClientRepository extends ServiceEntityRepository
     public function findByFilter(ClientFilter $filter): array
     {
         $qb = $this->createQueryBuilder('c')
+            // The list shows the primary contact: one query instead of one per row
+            ->leftJoin('c.primaryContact', 'pc')
+            ->addSelect('pc')
             ->orderBy('LOWER(c.name)', 'ASC')
             ->addOrderBy('c.id', 'ASC');
 

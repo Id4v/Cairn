@@ -78,6 +78,7 @@ $jeanne = (new Contact($client))->setFirstName('Jeanne')->setLastName('Martin')-
 $paul = (new Contact($client))->setFirstName('Paul')->setLastName('Bernard')->setStatus(ContactStatus::Left);
 $em->persist($jeanne);
 $em->persist($paul);
+$client->setPrimaryContact($jeanne);
 // A few changes so the history shows each kind of event
 $client->setName('Pierres et Fils')->setStatus(ClientStatus::Prospect);
 $em->flush();

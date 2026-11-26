@@ -33,6 +33,18 @@ contact chez son nouvel employeur ; l'ancien est marqué « A quitté l'entrepri
 - **Supprimer** (icône corbeille) : après confirmation, le contact et ses numéros sont supprimés
   définitivement.
 
+### Contact principal
+
+Un client peut avoir **un** contact principal : la personne à joindre en premier. Il est facultatif.
+
+- On le choisit avec l'étoile d'un contact sur la fiche client (un clic), ou avec la case
+  « Contact principal » du formulaire. En choisir un autre remplace le précédent ; recliquer sur
+  l'étoile du contact principal le retire.
+- Il apparaît en tête des contacts avec un badge « Contact principal », et dans la colonne
+  « Contact principal » de la liste des clients.
+- Seule une personne en poste peut l'être. Passer le contact principal à « A quitté
+  l'entreprise » le retire automatiquement ; le supprimer aussi.
+
 ### Statut plutôt que suppression
 
 Quand une personne quitte l'entreprise, on change son statut au lieu de la supprimer : elle reste
@@ -55,6 +67,7 @@ Les changements apparaissent dans l'historique du client (voir [Clients](clients
 | Contact modifié | Nom du contact et champs touchés : nom, fonction, email, téléphones |
 | Statut d'un contact modifié | Jeanne Martin : En poste → A quitté l'entreprise |
 | Contact supprimé | Nom du contact au moment de la suppression |
+| Contact principal modifié | Nouveau contact principal, « ancien → nouveau », ou « X n'est plus contact principal » |
 
 Chaque changement de contact met aussi à jour la date et l'auteur de la dernière modification du
 client.
@@ -75,7 +88,13 @@ client.
 | `status` | varchar(20) | Enum `ContactStatus` : `active`, `left` |
 
 `Contact::getFullName()` donne « Prénom Nom » (ou le nom seul). `Client::getContacts()` est la
-relation inverse, triée par statut (`active` avant `left`), nom, prénom.
+relation inverse, triée par statut (`active` avant `left`), nom, prénom ;
+`Client::getSortedContacts()` y place en plus le contact principal en tête (ordre de la fiche).
+
+**Contact principal** : colonne `client.primary_contact_id` (FK `contact`, `ON DELETE SET NULL`),
+`Client::$primaryContact`. Un seul par client par construction. `Client::setPrimaryContact()`
+refuse un contact d'un autre client ou parti (`InvalidArgumentException`), et
+`Contact::setStatus(Left)` retire le rôle s'il l'avait. Migration : `migrations/Version20261126214038.php`.
 
 **`App\Entity\ContactPhone`** (table `contact_phone`)
 
@@ -102,7 +121,11 @@ traite aussi les contacts dans le même `onFlush` :
   son contact est lui-même créé ou supprimé dans le même flush ;
 - tous les champs d'un même contact sont regroupés en un seul `contact_updated`, dans l'ordre du
   formulaire ;
-- le client du contact reçoit `markUpdated()`, sauf s'il est créé ou supprimé dans le même flush.
+- le client du contact reçoit `markUpdated()`, sauf s'il est créé ou supprimé dans le même flush ;
+- le changement de `Client::$primaryContact` donne `primary_contact_changed`, avec
+  `{"from": nom|null, "to": nom|null}`. Le contrôleur retire explicitement le rôle avant de
+  supprimer le contact principal, pour que l'historique le dise (la FK `SET NULL` seule ne passe
+  pas par Doctrine).
 
 Contenu de `details` : `{"contact": "Jeanne Martin"}`, plus `fields` (`contact_updated`) ou
 `from`/`to` (valeurs de `ContactStatus`, `contact_status_changed`). Le nom est copié : il reste
@@ -114,6 +137,7 @@ lisible après la suppression du contact.
 |---|---|---|---|
 | `contact_new` | GET, POST | `/clients/{clientId}/contacts/nouveau` | Ajout |
 | `contact_edit` | GET, POST | `/clients/{clientId}/contacts/{id}/modifier` | Modification |
+| `contact_toggle_primary` | POST | `/clients/{clientId}/contacts/{id}/principal` | Définit ou retire le contact principal (jeton CSRF `contact-primary-{id}`) |
 | `contact_delete` | POST | `/clients/{clientId}/contacts/{id}/supprimer` | Suppression (jeton CSRF `contact-delete-{id}`) |
 
 Un contact est chargé avec son client (`#[MapEntity(expr: 'repository.findOneBy({"id": id, "client": clientId})')]`) :
@@ -125,6 +149,9 @@ fiche client, ancre `#contacts`.
 - `src/Form/ContactType.php` : champ `phones` en `CollectionType` (`allow_add`, `allow_delete`,
   `by_reference: false`), avec `delete_empty` qui ignore les lignes sans numéro.
 - `src/Form/ContactPhoneType.php` : type et numéro d'une ligne.
+- Case `primary` non mappée de `ContactType` (option `primary` pour sa valeur initiale) ; une
+  contrainte `Callback` la refuse pour un contact parti, et `ContactController::applyPrimary()`
+  l'applique au client.
 - Le contrôleur ajoute une ligne vide quand le contact n'a pas de numéro : on peut saisir le premier
   sans JavaScript.
 - `assets/controllers/form_collection_controller.js` (Stimulus, réutilisable pour toute
@@ -146,12 +173,12 @@ fiche client, ancre `#contacts`.
 
 | Test | Couvre |
 |---|---|
-| `tests/Controller/ContactControllerTest.php` | Ajout avec plusieurs numéros (lignes vides ignorées), erreurs, départ et retrait d'un numéro, ordre d'affichage, suppression, contact d'un autre client (404), CSRF |
-| `tests/Doctrine/ClientAuditListenerTest.php` | Événements de contact dans l'historique, mise à jour du client, cascade à la suppression du client |
+| `tests/Controller/ContactControllerTest.php` | Ajout avec plusieurs numéros (lignes vides ignorées), erreurs, départ et retrait d'un numéro, ordre d'affichage, contact principal (étoile, case, départ, suppression), suppression, contact d'un autre client (404), CSRF |
+| `tests/Doctrine/ClientAuditListenerTest.php` | Événements de contact et de contact principal dans l'historique, mise à jour du client, cascade à la suppression du client |
+| `tests/Entity/ClientTest.php` | Règles du contact principal (même client, en poste, retiré au départ) |
 | `tests/a11y/run.mjs` | Fiche avec contacts, fenêtre de suppression, formulaire avec deux numéros, erreurs |
 
 ### Évolutions possibles
 
 - Annuaire global des contacts (tous clients), avec recherche.
-- Contact principal d'un client.
 - Rattacher une personne qui change d'entreprise à son ancien contact.

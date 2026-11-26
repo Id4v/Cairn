@@ -177,6 +177,46 @@ final class ClientAuditListenerTest extends KernelTestCase
         self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM contact_phone'));
     }
 
+    public function testPrimaryContactChangesAreRecorded(): void
+    {
+        $client = self::persistClient('Acme');
+        $jeanne = (new Contact($client))->setFirstName('Jeanne')->setLastName('Martin');
+        $paul = (new Contact($client))->setFirstName('Paul')->setLastName('Bernard');
+        $this->em->persist($jeanne);
+        $this->em->persist($paul);
+        $client->setPrimaryContact($jeanne);
+        $this->em->flush();
+
+        $client->setPrimaryContact($paul);
+        $this->em->flush();
+        $client->setPrimaryContact(null);
+        $this->em->flush();
+
+        $events = array_values(array_filter(
+            self::activitiesOf($client),
+            static fn ($activity): bool => $activity->getType() === ClientActivityType::PrimaryContactChanged,
+        ));
+        self::assertSame(
+            [['from' => null, 'to' => 'Jeanne Martin'], ['from' => 'Jeanne Martin', 'to' => 'Paul Bernard'], ['from' => 'Paul Bernard', 'to' => null]],
+            array_map(static fn ($activity) => $activity->getDetails(), $events),
+        );
+    }
+
+    public function testDeletingAClientWithAPrimaryContact(): void
+    {
+        $client = self::persistClient('Acme');
+        $jeanne = (new Contact($client))->setLastName('Martin');
+        $this->em->persist($jeanne);
+        $client->setPrimaryContact($jeanne);
+        $this->em->flush();
+
+        $this->em->remove($client);
+        $this->em->flush();
+
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM client'));
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM contact'));
+    }
+
     public function testDeletingAClientDeletesItsContacts(): void
     {
         $client = self::persistClient('Acme');

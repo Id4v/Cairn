@@ -80,6 +80,11 @@ class Client
     #[ORM\OrderBy(['status' => 'ASC', 'lastName' => 'ASC', 'firstName' => 'ASC'])]
     private Collection $contacts;
 
+    /** At most one per client, in post; SET NULL when the contact is deleted */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Contact $primaryContact = null;
+
     public function __construct()
     {
         $this->address = new Address();
@@ -198,6 +203,46 @@ class Client
     public function getContacts(): Collection
     {
         return $this->contacts;
+    }
+
+    public function getPrimaryContact(): ?Contact
+    {
+        return $this->primaryContact;
+    }
+
+    public function isPrimaryContact(Contact $contact): bool
+    {
+        return $this->primaryContact === $contact;
+    }
+
+    /**
+     * @throws \InvalidArgumentException for a contact of another client, or one who left the company
+     */
+    public function setPrimaryContact(?Contact $contact): static
+    {
+        if ($contact !== null && $contact->getClient() !== $this) {
+            throw new \InvalidArgumentException('The primary contact must be a contact of this client.');
+        }
+        if ($contact !== null && $contact->hasLeft()) {
+            throw new \InvalidArgumentException('A contact who left the company cannot be the primary contact.');
+        }
+
+        $this->primaryContact = $contact;
+
+        return $this;
+    }
+
+    /**
+     * Contacts in post first, starting with the primary contact; then those who left.
+     *
+     * @return list<Contact>
+     */
+    public function getSortedContacts(): array
+    {
+        $contacts = $this->contacts->getValues();
+        usort($contacts, fn (Contact $a, Contact $b): int => [$a->hasLeft(), !$this->isPrimaryContact($a)] <=> [$b->hasLeft(), !$this->isPrimaryContact($b)]);
+
+        return $contacts;
     }
 
     public function getCreatedAt(): ?\DateTimeImmutable

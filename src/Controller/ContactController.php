@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\ExpressionLanguage\Expression;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -37,6 +38,7 @@ final class ContactController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $this->applyPrimary($form, $contact);
             $this->entityManager->persist($contact);
             $this->entityManager->flush();
             $this->addFlash('success', \sprintf('Contact %s ajouté.', $contact->getFullName()));
@@ -56,10 +58,11 @@ final class ContactController extends AbstractController
             $contact->addPhone(new ContactPhone());
         }
 
-        $form = $this->createForm(ContactType::class, $contact);
+        $form = $this->createForm(ContactType::class, $contact, ['primary' => $contact->getClient()->isPrimaryContact($contact)]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $this->applyPrimary($form, $contact);
             $this->entityManager->flush();
             $this->addFlash('success', \sprintf('Contact %s enregistré.', $contact->getFullName()));
 
@@ -69,17 +72,62 @@ final class ContactController extends AbstractController
         return $this->render('contact/form.html.twig', ['client' => $contact->getClient(), 'contact' => $contact, 'form' => $form]);
     }
 
+    /**
+     * Makes the contact the primary contact of its client, or stops it being so (one-click action
+     * of the client page).
+     */
+    #[Route('/{id}/principal', name: 'toggle_primary', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsCsrfTokenValid(new Expression('"contact-primary-" ~ args["contact"].getId()'))]
+    public function togglePrimary(#[MapEntity(expr: 'repository.findOneBy({"id": id, "client": clientId})')] Contact $contact): Response
+    {
+        $client = $contact->getClient();
+
+        if ($client->isPrimaryContact($contact)) {
+            $client->setPrimaryContact(null);
+            $this->addFlash('success', \sprintf('%s n’est plus le contact principal.', $contact->getFullName()));
+        } elseif ($contact->hasLeft()) {
+            $this->addFlash('warning', \sprintf('%s a quitté l’entreprise : choisis une personne en poste comme contact principal.', $contact->getFullName()));
+
+            return $this->redirectToClient($client);
+        } else {
+            $client->setPrimaryContact($contact);
+            $this->addFlash('success', \sprintf('%s est maintenant le contact principal.', $contact->getFullName()));
+        }
+        $this->entityManager->flush();
+
+        return $this->redirectToClient($client);
+    }
+
     #[Route('/{id}/supprimer', name: 'delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[IsCsrfTokenValid(new Expression('"contact-delete-" ~ args["contact"].getId()'))]
     public function delete(#[MapEntity(expr: 'repository.findOneBy({"id": id, "client": clientId})')] Contact $contact): Response
     {
         $client = $contact->getClient();
         $name = $contact->getFullName();
+        // Explicitly, so the history says the client no longer has a primary contact
+        if ($client->isPrimaryContact($contact)) {
+            $client->setPrimaryContact(null);
+        }
         $this->entityManager->remove($contact);
         $this->entityManager->flush();
         $this->addFlash('success', \sprintf('Contact %s supprimé. Sa trace reste dans l’historique.', $name));
 
         return $this->redirectToClient($client);
+    }
+
+    /**
+     * @param FormInterface<Contact> $form
+     */
+    private function applyPrimary(FormInterface $form, Contact $contact): void
+    {
+        $client = $contact->getClient();
+        $primary = $form->get('primary')->getData() === true;
+
+        if ($primary) {
+            $client->setPrimaryContact($contact);
+        } elseif ($client->isPrimaryContact($contact)) {
+            $client->setPrimaryContact(null);
+        }
     }
 
     private function redirectToClient(Client $client): Response

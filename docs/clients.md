@@ -29,7 +29,8 @@ identifiants légaux (SIREN, TVA) ne sont pas encore gérés.
 
 ### Parcours
 
-- **Liste** (menu « Clients », `/clients`) : clients triés par nom, avec statut, ville et date de
+- **Liste** (menu « Clients », `/clients`) : clients triés par nom, avec statut,
+  [contact principal](contacts.md#contact-principal), ville et date de
   dernière modification. On peut rechercher par nom (sans tenir compte des majuscules), filtrer par
   statut et afficher les archivés. Les filtres sont dans l'URL : une recherche se partage par lien.
 - **Ajouter** : le bouton « Ajouter un client » ouvre une fenêtre qui ne demande que le nom et le
@@ -74,7 +75,7 @@ l'historique des événements, du plus récent au plus ancien :
 | Coordonnées modifiées | Les champs touchés : email, téléphone, site web, adresse |
 | Notes modifiées | — (le contenu des notes n'est pas copié dans l'historique) |
 | Client archivé / désarchivé | — |
-| Contact ajouté, modifié, supprimé, statut d'un contact modifié | Voir [Contacts](contacts.md#historique) |
+| Contact ajouté, modifié, supprimé, statut d'un contact modifié, contact principal modifié | Voir [Contacts](contacts.md#historique) |
 
 Un enregistrement qui modifie plusieurs choses produit plusieurs événements (par exemple un
 renommage et un changement de statut). Un enregistrement sans modification n'en produit aucun.
@@ -112,6 +113,7 @@ quel que soit le chemin de code (contrôleur, commande, fixtures).
 | `notes` | text, null | |
 | `created_at`, `updated_at` | timestamp | Remplis par le listener |
 | `created_by_id`, `updated_by_id` | FK `user`, null | `ON DELETE SET NULL` |
+| `primary_contact_id` | FK `contact`, null | `ON DELETE SET NULL`, voir [Contacts](contacts.md#contact-principal) |
 
 **`App\Entity\ClientActivity`** (table `client_activity`), en ajout seul (`readOnly`)
 

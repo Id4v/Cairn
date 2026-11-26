@@ -60,12 +60,13 @@
             </div>
         {% else %}
             <div class="relative overflow-x-auto rounded-card border border-line bg-surface">
-                <table class="w-full min-w-xl text-left text-sm">
-                    <caption class="sr-only">Clients, avec leur statut, leur ville et leur dernière modification</caption>
+                <table class="w-full min-w-2xl text-left text-sm">
+                    <caption class="sr-only">Clients, avec leur statut, leur contact principal, leur ville et leur dernière modification</caption>
                     <thead class="border-b border-line text-xs font-semibold text-ink-muted">
                         <tr>
                             <th scope="col" class="px-4 py-2.5 font-semibold">Nom</th>
                             <th scope="col" class="px-4 py-2.5 font-semibold">Statut</th>
+                            <th scope="col" class="px-4 py-2.5 font-semibold">Contact principal</th>
                             <th scope="col" class="px-4 py-2.5 font-semibold">Ville</th>
                             <th scope="col" class="px-4 py-2.5 font-semibold">Modifié le</th>
                         </tr>
@@ -77,6 +78,7 @@
                                     <a href="{{ path('client_show', {id: client.id}) }}" class="rounded-control font-semibold text-ink underline-offset-4 hover:text-primary-ink hover:underline {{ focus_ring }}">{{ client.name }}</a>
                                 </td>
                                 <td class="px-4 py-2">{{ include('client/_badges.html.twig', {client: client}) }}</td>
+                                <td class="px-4 py-2 text-ink-muted" data-test="client-primary-contact">{{ client.primaryContact ? client.primaryContact.fullName : '—' }}</td>
                                 <td class="px-4 py-2 text-ink-muted">{{ client.address.city ?? '—' }}</td>
                                 <td class="px-4 py-2 whitespace-nowrap text-ink-muted">{{ client.updatedAt|date('d/m/Y') }}</td>
                             </tr>

@@ -1,5 +1,6 @@
 {#
- # Contacts section of the client page: people in post first, then those who left (see docs/contacts.md).
+ # Contacts section of the client page: the primary contact, other people in post, then those who left
+ # (see docs/contacts.md).
  # Usage: {{ include('client/_contacts.html.twig', {client: client}) }}
  #}
 {% set focus_ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' %}
@@ -26,11 +27,18 @@
         </p>
     {% else %}
         <ul class="flex flex-col" data-test="client-contacts">
-            {% for contact in client.contacts %}
+            {% for contact in client.sortedContacts %}
+                {% set is_primary = client.isPrimaryContact(contact) %}
                 <li class="flex gap-3 border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0" data-test="contact-row" data-name="{{ contact.fullName }}">
                     <div class="min-w-0 flex-1">
                         <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span class="font-semibold {{ contact.left ? 'text-ink-muted' }}">{{ contact.fullName }}</span>
+                            {% if is_primary %}
+                                <span class="inline-flex items-center gap-1 rounded-control bg-tint px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-primary-ink" data-test="contact-primary">
+                                    {{- ux_icon('lucide:star', {class: 'size-3.5', 'aria-hidden': 'true'}) }}
+                                    Contact principal
+                                </span>
+                            {% endif %}
                             {% if contact.left %}
                                 <span class="inline-flex items-center gap-1 rounded-control border border-line px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-ink-muted" data-test="contact-left">
                                     {{- ux_icon('lucide:log-out', {class: 'size-3.5', 'aria-hidden': 'true'}) }}
@@ -58,6 +66,16 @@
                         {% endif %}
                     </div>
                     <div class="flex shrink-0 items-start gap-1">
+                        {% if not contact.left %}
+                            {% set primary_label = is_primary ? 'Retirer le rôle de contact principal à ' ~ contact.fullName : 'Faire de ' ~ contact.fullName ~ ' le contact principal' %}
+                            <form method="post" action="{{ path('contact_toggle_primary', {clientId: client.id, id: contact.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('contact-primary-' ~ contact.id) }}">
+                                <button type="submit" aria-label="{{ primary_label }}" title="{{ primary_label }}" aria-pressed="{{ is_primary ? 'true' : 'false' }}"
+                                        class="{{ icon_button }} {{ is_primary ? 'text-primary-ink hover:bg-tint' : 'text-ink-muted hover:bg-tint hover:text-ink' }}">
+                                    {{ ux_icon(is_primary ? 'lucide:star-off' : 'lucide:star', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                                </button>
+                            </form>
+                        {% endif %}
                         <a href="{{ path('contact_edit', {clientId: client.id, id: contact.id}) }}"
                            aria-label="Modifier {{ contact.fullName }}" title="Modifier {{ contact.fullName }}"
                            class="{{ icon_button }} text-ink-muted hover:bg-tint hover:text-ink">

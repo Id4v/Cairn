@@ -5,6 +5,8 @@ namespace App\Tests\Entity;
 use App\Entity\Address;
 use App\Entity\Client;
 use App\Entity\ClientStatus;
+use App\Entity\Contact;
+use App\Entity\ContactStatus;
 use PHPUnit\Framework\TestCase;
 
 final class ClientTest extends TestCase
@@ -40,5 +42,30 @@ final class ClientTest extends TestCase
         $address = (new Address())->setCity('Lyon');
 
         self::assertFalse($address->isEmpty());
+    }
+
+    public function testPrimaryContactMustBeAContactInPostOfTheClient(): void
+    {
+        $client = new Client();
+        $jeanne = (new Contact($client))->setLastName('Martin');
+
+        $client->setPrimaryContact($jeanne);
+        self::assertTrue($client->isPrimaryContact($jeanne));
+
+        $this->expectException(\InvalidArgumentException::class);
+        $client->setPrimaryContact((new Contact(new Client()))->setLastName('Autre'));
+    }
+
+    public function testContactWhoLeavesStopsBeingPrimary(): void
+    {
+        $client = new Client();
+        $jeanne = (new Contact($client))->setLastName('Martin');
+        $client->setPrimaryContact($jeanne);
+
+        $jeanne->setStatus(ContactStatus::Left);
+
+        self::assertNull($client->getPrimaryContact());
+        $this->expectException(\InvalidArgumentException::class);
+        $client->setPrimaryContact($jeanne);
     }
 }

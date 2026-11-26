@@ -169,6 +169,14 @@ final class ClientAuditListener
             $events[] = [ClientActivityType::NotesUpdated, []];
         }
 
+        if (\array_key_exists('primaryContact', $changeSet)) {
+            [$from, $to] = $changeSet['primaryContact'];
+            $events[] = [ClientActivityType::PrimaryContactChanged, [
+                'from' => $from instanceof Contact ? $from->getFullName() : null,
+                'to' => $to instanceof Contact ? $to->getFullName() : null,
+            ]];
+        }
+
         if (isset($changeSet['archivedAt'])) {
             $events[] = [$changeSet['archivedAt'][1] === null ? ClientActivityType::Restored : ClientActivityType::Archived, []];
         }

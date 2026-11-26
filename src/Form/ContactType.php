@@ -6,16 +6,20 @@ use App\Entity\Contact;
 use App\Entity\ContactPhone;
 use App\Entity\ContactStatus;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * A contact of a client, with any number of phone numbers (rows added in the page by the
  * `form-collection` Stimulus controller; a row left without a number is ignored).
+ * The unmapped `primary` checkbox is applied to the client by ContactController.
  *
  * @extends AbstractType<Contact>
  */
@@ -38,6 +42,19 @@ final class ContactType extends AbstractType
                 'choice_label' => static fn (ContactStatus $status): string => $status->label(),
                 'help' => 'Garde les personnes parties plutôt que de les supprimer : leur historique reste lisible.',
             ])
+            ->add('primary', CheckboxType::class, [
+                'label' => 'Contact principal',
+                'help' => 'La personne à joindre en premier chez ce client. Il n’y en a qu’une : cocher ici remplace l’actuelle.',
+                'mapped' => false,
+                'required' => false,
+                'data' => $options['primary'],
+                'constraints' => [new Assert\Callback(static function (mixed $primary, ExecutionContextInterface $context): void {
+                    $contact = $context->getRoot()->getData();
+                    if ($primary === true && $contact instanceof Contact && $contact->hasLeft()) {
+                        $context->addViolation('Une personne qui a quitté l’entreprise ne peut pas être le contact principal.');
+                    }
+                })],
+            ])
             ->add('phones', CollectionType::class, [
                 'label' => 'Téléphones',
                 'entry_type' => ContactPhoneType::class,
@@ -52,6 +69,7 @@ final class ContactType extends AbstractType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => Contact::class]);
+        $resolver->setDefaults(['data_class' => Contact::class, 'primary' => false]);
+        $resolver->setAllowedTypes('primary', 'bool');
     }
 }

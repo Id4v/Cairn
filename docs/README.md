@@ -12,7 +12,7 @@ Turbo, Stimulus) et Tailwind CSS. Toute l'application exige d'être connecté.
 | Document | Contenu |
 |---|---|
 | [Clients](clients.md) | Fiches clients et prospects, archivage, coordonnées, notes, historique d'activité |
-| [Contacts](contacts.md) | Personnes chez un client : fonction, email, téléphones, en poste ou partie |
+| [Contacts](contacts.md) | Personnes chez un client : fonction, email, téléphones, en poste ou partie, contact principal |
 | [Charte de design](DESIGN.md) | Identité visuelle, composants, textes de l'interface, accessibilité |
 
 À documenter : les comptes utilisateurs (invitations par email, rôles, désactivation), aujourd'hui
@@ -31,6 +31,18 @@ décrits par les tests de `tests/Controller/Admin/` et `tests/Controller/Invitat
 composer start   # Docker (PostgreSQL, Mailpit) + serveur Symfony sur https://127.0.0.1:8000
 composer stop
 composer qa      # lint, audit, standards, front, PHPStan, tests, accessibilité
+```
+
+Si le `php.ini` de ta machine retarde la revérification des fichiers par OPcache
+(`opcache.revalidate_freq` > 0), un contrôleur modifié peut rester servi dans son ancienne version
+quelques minutes, et le cache de routes être reconstruit sans les nouvelles routes (erreur 500
+« route does not exist »). Le serveur Symfony CLI charge un `php.ini` placé à la racine du projet,
+ignoré par git : crée-le avec ces réglages, puis redémarre le serveur (`composer stop` puis
+`composer start`).
+
+```ini
+opcache.validate_timestamps=1
+opcache.revalidate_freq=0
 ```
 
 Les conventions de code (Symfony, attributs, migrations, tests) sont dans

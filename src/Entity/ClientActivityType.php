@@ -29,6 +29,8 @@ enum ClientActivityType: string
     case ContactStatusChanged = 'contact_status_changed';
     /** details: {contact: full name at the time of deletion} */
     case ContactRemoved = 'contact_removed';
+    /** details: {from: full name|null, to: full name|null} */
+    case PrimaryContactChanged = 'primary_contact_changed';
 
     public function label(): string
     {
@@ -44,6 +46,7 @@ enum ClientActivityType: string
             self::ContactUpdated => 'Contact modifié',
             self::ContactStatusChanged => 'Statut d’un contact modifié',
             self::ContactRemoved => 'Contact supprimé',
+            self::PrimaryContactChanged => 'Contact principal modifié',
         };
     }
 
@@ -61,6 +64,7 @@ enum ClientActivityType: string
             self::ContactUpdated => 'lucide:user-pen',
             self::ContactStatusChanged => 'lucide:user-cog',
             self::ContactRemoved => 'lucide:user-minus',
+            self::PrimaryContactChanged => 'lucide:star',
         };
     }
 }

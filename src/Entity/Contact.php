@@ -129,9 +129,15 @@ class Contact
         return $this->status;
     }
 
+    /**
+     * A contact who leaves the company stops being the primary contact of their client.
+     */
     public function setStatus(ContactStatus $status): static
     {
         $this->status = $status;
+        if ($status === ContactStatus::Left && $this->client->isPrimaryContact($this)) {
+            $this->client->setPrimaryContact(null);
+        }
 
         return $this;
     }

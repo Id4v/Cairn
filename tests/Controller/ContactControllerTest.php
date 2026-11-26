@@ -136,6 +136,90 @@ final class ContactControllerTest extends WebTestCase
         self::assertSelectorTextContains('#client-contacts-title', '(3)');
     }
 
+    public function testChoosePrimaryContactFromTheClientPage(): void
+    {
+        $this->persistContact('Martin');
+        $this->persistContact('Bernard');
+        $this->persistContact('Abel', status: ContactStatus::Left);
+
+        $crawler = $this->browser->request('GET', $this->clientUrl());
+        self::assertCount(2, $crawler->filter('button[aria-pressed="false"][aria-label^="Faire de"]'), 'Only contacts in post can become primary.');
+
+        $this->browser->submit($crawler->filter('button[aria-label="Faire de Martin le contact principal"]')->form());
+        self::assertResponseRedirects($this->clientUrl().'#contacts');
+        $crawler = $this->browser->followRedirect();
+        self::assertSelectorTextContains('[data-flash-type="success"]', 'Martin est maintenant le contact principal.');
+        self::assertSame('Martin', $crawler->filter('[data-test="contact-row"]')->first()->attr('data-name'), 'The primary contact comes first.');
+        self::assertSelectorTextContains('[data-test="contact-row"][data-name="Martin"] [data-test="contact-primary"]', 'Contact principal');
+        self::assertSelectorTextContains('[data-type="primary_contact_changed"]', 'Martin');
+
+        // Choosing another one replaces it
+        $this->browser->submit($crawler->filter('button[aria-label="Faire de Bernard le contact principal"]')->form());
+        $crawler = $this->browser->followRedirect();
+        self::assertCount(1, $crawler->filter('[data-test="contact-primary"]'));
+        self::assertSelectorTextContains('[data-type="primary_contact_changed"]', 'Martin → Bernard');
+
+        $this->browser->request('GET', '/clients');
+        self::assertSelectorTextSame('[data-test="client-primary-contact"]', 'Bernard');
+
+        $crawler = $this->browser->request('GET', $this->clientUrl());
+        $this->browser->submit($crawler->filter('button[aria-label="Retirer le rôle de contact principal à Bernard"]')->form());
+        $this->browser->followRedirect();
+        self::assertSelectorNotExists('[data-test="contact-primary"]');
+    }
+
+    public function testPrimaryCheckboxOfTheContactForm(): void
+    {
+        $crawler = $this->browser->request('GET', $this->clientUrl().'/contacts/nouveau');
+        $this->submit($crawler, 'Ajouter le contact', function (array $values): array {
+            $values['contact']['lastName'] = 'Martin';
+            $values['contact']['primary'] = '1';
+
+            return $values;
+        });
+        $this->browser->followRedirect();
+        self::assertSelectorExists('[data-test="contact-row"][data-name="Martin"] [data-test="contact-primary"]');
+
+        $contact = $this->findContact('Martin');
+        $crawler = $this->browser->request('GET', \sprintf('%s/contacts/%d/modifier', $this->clientUrl(), $contact->getId()));
+        self::assertSelectorExists('#contact_primary[checked]');
+
+        // A contact who left cannot be primary
+        $this->submit($crawler, 'Enregistrer', function (array $values): array {
+            $values['contact']['status'] = 'left';
+
+            return $values;
+        });
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#contact_primary_errors', 'ne peut pas être le contact principal');
+
+        // Unchecking it, the contact leaves and is no longer primary
+        $this->submit($crawler, 'Enregistrer', function (array $values): array {
+            $values['contact']['status'] = 'left';
+            unset($values['contact']['primary']);
+
+            return $values;
+        });
+        self::assertResponseRedirects($this->clientUrl().'#contacts');
+        $this->browser->followRedirect();
+        self::assertSelectorNotExists('[data-test="contact-primary"]');
+    }
+
+    public function testDeletingThePrimaryContactIsRecorded(): void
+    {
+        $contact = $this->persistContact('Martin');
+        $crawler = $this->browser->request('GET', $this->clientUrl());
+        $this->browser->submit($crawler->filter('button[aria-label="Faire de Martin le contact principal"]')->form());
+        $this->browser->followRedirect();
+
+        $this->browser->submitForm('Supprimer le contact');
+        $this->browser->followRedirect();
+
+        self::assertSelectorTextContains('[data-type="primary_contact_changed"]', 'Martin n’est plus contact principal');
+        self::assertSelectorExists('[data-type="contact_removed"]');
+        self::assertNull(self::reloadClient($this->acme)?->getPrimaryContact(), (string) $contact->getId());
+    }
+
     public function testDeleteContactKeepsATraceInTheHistory(): void
     {
         $contact = $this->persistContact('Martin', ['06 12 34 56 78']);

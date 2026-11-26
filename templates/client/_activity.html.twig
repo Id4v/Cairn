@@ -22,6 +22,12 @@
                     <p class="text-sm">{{ from ? from.label : details.from }} → {{ to ? to.label : details.to }}</p>
                 {% elseif activity.type.value == 'details_updated' %}
                     <p class="text-sm">{{ details.fields|map(field => field_labels[field] ?? field)|join(', ', ' et ')|capitalize }}</p>
+                {% elseif activity.type.value == 'primary_contact_changed' %}
+                    <p class="text-sm break-words">
+                        {%- if details.to and details.from %}{{ details.from }} → {{ details.to }}
+                        {%- elseif details.to %}{{ details.to }}
+                        {%- else %}{{ details.from }} n’est plus contact principal{% endif -%}
+                    </p>
                 {% elseif activity.type.value in ['contact_added', 'contact_removed'] %}
                     <p class="text-sm break-words">{{ details.contact }}</p>
                 {% elseif activity.type.value == 'contact_updated' %}
