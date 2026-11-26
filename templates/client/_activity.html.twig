@@ -3,6 +3,7 @@
  # Usage: {{ include('client/_activity.html.twig', {activities: activities}) }}
  #}
 {% set field_labels = {email: 'email', phone: 'téléphone', website: 'site web', address: 'adresse'} %}
+{% set contact_field_labels = {name: 'nom', jobTitle: 'fonction', email: 'email', phones: 'téléphones'} %}
 
 <ol class="flex flex-col" data-test="client-activity">
     {% for activity in activities %}
@@ -21,6 +22,14 @@
                     <p class="text-sm">{{ from ? from.label : details.from }} → {{ to ? to.label : details.to }}</p>
                 {% elseif activity.type.value == 'details_updated' %}
                     <p class="text-sm">{{ details.fields|map(field => field_labels[field] ?? field)|join(', ', ' et ')|capitalize }}</p>
+                {% elseif activity.type.value in ['contact_added', 'contact_removed'] %}
+                    <p class="text-sm break-words">{{ details.contact }}</p>
+                {% elseif activity.type.value == 'contact_updated' %}
+                    <p class="text-sm break-words">{{ details.contact }} : {{ details.fields|map(field => contact_field_labels[field] ?? field)|join(', ', ' et ') }}</p>
+                {% elseif activity.type.value == 'contact_status_changed' %}
+                    {% set from = enum('App\\Entity\\ContactStatus').tryFrom(details.from) %}
+                    {% set to = enum('App\\Entity\\ContactStatus').tryFrom(details.to) %}
+                    <p class="text-sm break-words">{{ details.contact }} : {{ from ? from.label : details.from }} → {{ to ? to.label : details.to }}</p>
                 {% endif %}
                 <p class="mt-0.5 text-xs text-ink-muted">
                     <time datetime="{{ activity.occurredAt|date('c') }}">{{ activity.occurredAt|date('d/m/Y à H:i') }}</time>

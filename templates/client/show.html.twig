@@ -104,6 +104,8 @@
                 {% endif %}
             </section>
 
+            {{ include('client/_contacts.html.twig', {client: client}) }}
+
             <section aria-labelledby="client-notes-title" class="rounded-card border border-line bg-surface p-5">
                 <h2 id="client-notes-title" class="mb-4 text-lg font-semibold">Notes</h2>
                 {% if client.notes %}

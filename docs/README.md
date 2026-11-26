@@ -12,6 +12,7 @@ Turbo, Stimulus) et Tailwind CSS. Toute l'application exige d'être connecté.
 | Document | Contenu |
 |---|---|
 | [Clients](clients.md) | Fiches clients et prospects, archivage, coordonnées, notes, historique d'activité |
+| [Contacts](contacts.md) | Personnes chez un client : fonction, email, téléphones, en poste ou partie |
 | [Charte de design](DESIGN.md) | Identité visuelle, composants, textes de l'interface, accessibilité |
 
 À documenter : les comptes utilisateurs (invitations par email, rôles, désactivation), aujourd'hui
@@ -21,7 +22,7 @@ décrits par les tests de `tests/Controller/Admin/` et `tests/Controller/Invitat
 
 | Rôle | Peut |
 |---|---|
-| Utilisateur (`ROLE_USER`) | Tout ce qui concerne les clients, sauf les supprimer |
+| Utilisateur (`ROLE_USER`) | Tout ce qui concerne les clients et leurs contacts, sauf supprimer un client |
 | Administrateur (`ROLE_ADMIN`) | En plus : gérer les comptes utilisateurs, supprimer un client |
 
 ## Démarrer

@@ -3,6 +3,9 @@
 namespace App\Entity;
 
 use App\Repository\ClientRepository;
+use App\Validator\PhoneNumber;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -42,8 +45,7 @@ class Client
     private ?string $email = null;
 
     #[ORM\Column(length: 30, nullable: true)]
-    #[Assert\Length(max: 30, maxMessage: 'Le téléphone ne doit pas dépasser {{ limit }} caractères.')]
-    #[Assert\Regex(pattern: '/^\+?[0-9 .()\-]+$/', message: 'Ce numéro contient des caractères inattendus. Utilise des chiffres, des espaces et éventuellement un « + » au début.')]
+    #[PhoneNumber]
     private ?string $phone = null;
 
     #[ORM\Column(length: 255, nullable: true)]
@@ -69,9 +71,19 @@ class Client
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?User $updatedBy = null;
 
+    /**
+     * Contacts in post first, then by name. Deleted with the client (ON DELETE CASCADE).
+     *
+     * @var Collection<int, Contact>
+     */
+    #[ORM\OneToMany(targetEntity: Contact::class, mappedBy: 'client')]
+    #[ORM\OrderBy(['status' => 'ASC', 'lastName' => 'ASC', 'firstName' => 'ASC'])]
+    private Collection $contacts;
+
     public function __construct()
     {
         $this->address = new Address();
+        $this->contacts = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -178,6 +190,14 @@ class Client
         $this->notes = $notes;
 
         return $this;
+    }
+
+    /**
+     * @return Collection<int, Contact>
+     */
+    public function getContacts(): Collection
+    {
+        return $this->contacts;
     }
 
     public function getCreatedAt(): ?\DateTimeImmutable

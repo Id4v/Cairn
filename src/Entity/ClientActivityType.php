@@ -21,6 +21,14 @@ enum ClientActivityType: string
     case Archived = 'archived';
     /** details: {} */
     case Restored = 'restored';
+    /** details: {contact: full name} */
+    case ContactAdded = 'contact_added';
+    /** details: {contact: full name, fields: list<"name"|"jobTitle"|"email"|"phones">} */
+    case ContactUpdated = 'contact_updated';
+    /** details: {contact: full name, from: ContactStatus value, to: ContactStatus value} */
+    case ContactStatusChanged = 'contact_status_changed';
+    /** details: {contact: full name at the time of deletion} */
+    case ContactRemoved = 'contact_removed';
 
     public function label(): string
     {
@@ -32,6 +40,10 @@ enum ClientActivityType: string
             self::NotesUpdated => 'Notes modifiées',
             self::Archived => 'Client archivé',
             self::Restored => 'Client désarchivé',
+            self::ContactAdded => 'Contact ajouté',
+            self::ContactUpdated => 'Contact modifié',
+            self::ContactStatusChanged => 'Statut d’un contact modifié',
+            self::ContactRemoved => 'Contact supprimé',
         };
     }
 
@@ -45,6 +57,10 @@ enum ClientActivityType: string
             self::NotesUpdated => 'lucide:notebook-pen',
             self::Archived => 'lucide:archive',
             self::Restored => 'lucide:archive-restore',
+            self::ContactAdded => 'lucide:user-plus',
+            self::ContactUpdated => 'lucide:user-pen',
+            self::ContactStatusChanged => 'lucide:user-cog',
+            self::ContactRemoved => 'lucide:user-minus',
         };
     }
 }

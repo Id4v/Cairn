@@ -113,6 +113,34 @@ const scenarios = (fixtures) => [
         },
     },
     {
+        name: 'Fiche client (modale suppression contact)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/clients/${fixtures.clientId}`);
+            await page.getByRole('button', { name: 'Supprimer Jeanne Martin' }).click();
+            await page.getByRole('dialog').waitFor();
+        },
+    },
+    {
+        name: 'Ajout contact (deux numéros)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/clients/${fixtures.clientId}/contacts/nouveau`);
+            await page.getByRole('button', { name: 'Ajouter un numéro' }).click();
+        },
+    },
+    {
+        name: 'Modification contact (erreurs)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/clients/${fixtures.clientId}/contacts/${fixtures.contactId}/modifier`);
+            await page.getByLabel('Nom', { exact: true }).fill('');
+            await page.getByLabel('Numéro').first().fill('appelle-moi');
+            await page.getByRole('button', { name: 'Enregistrer' }).click();
+            await page.locator('#contact_lastName_errors').waitFor();
+        },
+    },
+    {
         name: 'Modification client (erreurs)',
         admin: true,
         run: async (page) => {

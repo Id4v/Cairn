@@ -5,6 +5,10 @@ namespace App\Tests\Doctrine;
 use App\Entity\Client;
 use App\Entity\ClientActivityType;
 use App\Entity\ClientStatus;
+use App\Entity\Contact;
+use App\Entity\ContactPhone;
+use App\Entity\ContactStatus;
+use App\Entity\PhoneType;
 use App\Entity\User;
 use App\Tests\Support\ClientFixturesTrait;
 use App\Tests\Support\UserFixturesTrait;
@@ -127,6 +131,63 @@ final class ClientAuditListenerTest extends KernelTestCase
         $this->em->flush();
 
         self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM client_activity WHERE client_id = ?', [$id]));
+    }
+
+    public function testContactLifecycleIsRecordedInTheClientHistory(): void
+    {
+        $client = self::persistClient('Acme');
+        $this->logIn($this->alice);
+
+        $contact = (new Contact($client))->setFirstName('Jeanne')->setLastName('Martin')
+            ->addPhone((new ContactPhone())->setNumber('06 12 34 56 78'));
+        $this->em->persist($contact);
+        $this->em->flush();
+
+        $contact->setLastName('Durand')->setJobTitle('Acheteuse');
+        $contact->addPhone((new ContactPhone())->setType(PhoneType::Direct)->setNumber('04 00 00 00 00'));
+        $this->em->flush();
+
+        $contact->removePhone($contact->getPhones()->first() ?: throw new \LogicException());
+        $this->em->flush();
+
+        $contact->setStatus(ContactStatus::Left);
+        $this->em->flush();
+
+        $this->em->remove($contact);
+        $this->em->flush();
+
+        $events = array_slice(self::activitiesOf($client), 1);
+        self::assertSame(
+            [
+                ClientActivityType::ContactAdded,
+                ClientActivityType::ContactUpdated,
+                ClientActivityType::ContactUpdated,
+                ClientActivityType::ContactStatusChanged,
+                ClientActivityType::ContactRemoved,
+            ],
+            array_map(static fn ($activity) => $activity->getType(), $events),
+        );
+        self::assertSame(['contact' => 'Jeanne Martin'], $events[0]->getDetails(), 'The phones of a new contact are not reported as changes.');
+        self::assertSame(['contact' => 'Jeanne Durand', 'fields' => ['name', 'jobTitle', 'phones']], $events[1]->getDetails());
+        self::assertSame(['contact' => 'Jeanne Durand', 'fields' => ['phones']], $events[2]->getDetails());
+        self::assertSame(['contact' => 'Jeanne Durand', 'from' => 'active', 'to' => 'left'], $events[3]->getDetails());
+        self::assertSame(['contact' => 'Jeanne Durand'], $events[4]->getDetails());
+        self::assertSame('alice@example.com', $events[4]->getActorLabel());
+        self::assertSame($this->alice, $client->getUpdatedBy(), 'A contact change updates its client.');
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM contact_phone'));
+    }
+
+    public function testDeletingAClientDeletesItsContacts(): void
+    {
+        $client = self::persistClient('Acme');
+        $this->em->persist((new Contact($client))->setLastName('Martin')->addPhone((new ContactPhone())->setNumber('0102030405')));
+        $this->em->flush();
+
+        $this->em->remove($client);
+        $this->em->flush();
+
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM contact'));
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM contact_phone'));
     }
 
     private function logIn(User $user): void

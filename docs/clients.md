@@ -19,12 +19,13 @@ coordonnées générales, des notes libres et l'historique de ce qui a changé, 
 | Nom | Oui | 255 caractères max. En général le nom de l'entreprise. Deux clients peuvent porter le même nom. |
 | Statut | Oui | **Prospect** (par défaut) ou **Client**. |
 | Email | Non | Adresse générale de l'entreprise (`contact@…`), validée. |
-| Téléphone | Non | Chiffres, espaces, points, tirets, parenthèses et un « + » initial ; 30 caractères max. |
+| Téléphone | Non | Chiffres, espaces, points, tirets, parenthèses et un « + » initial ; 30 caractères max. (contrainte `App\Validator\PhoneNumber`). |
 | Site web | Non | URL `http`/`https`. Saisi sans protocole (`exemple.fr`), il est complété en `https://exemple.fr`. |
 | Adresse | Non | Adresse, complément, code postal, ville, pays (France par défaut). |
 | Notes | Non | Texte libre, 10 000 caractères max, visible par toute l'équipe. |
 
-Les contacts (personnes) et les identifiants légaux (SIREN, TVA) ne sont pas encore gérés.
+Les personnes à contacter chez le client sont décrites dans [Contacts](contacts.md). Les
+identifiants légaux (SIREN, TVA) ne sont pas encore gérés.
 
 ### Parcours
 
@@ -33,8 +34,8 @@ Les contacts (personnes) et les identifiants légaux (SIREN, TVA) ne sont pas en
   statut et afficher les archivés. Les filtres sont dans l'URL : une recherche se partage par lien.
 - **Ajouter** : le bouton « Ajouter un client » ouvre une fenêtre qui ne demande que le nom et le
   statut, puis mène à la fiche pour compléter le reste.
-- **Fiche** (`/clients/{id}`) : statut, coordonnées, notes, historique. Actions : Modifier,
-  Archiver ou Désarchiver, Supprimer (administrateurs).
+- **Fiche** (`/clients/{id}`) : statut, coordonnées, [contacts](contacts.md), notes, historique.
+  Actions : Modifier, Archiver ou Désarchiver, Supprimer (administrateurs).
 - **Modifier** (`/clients/{id}/modifier`) : toutes les informations sauf l'archivage, qui est une
   action à part.
 
@@ -58,7 +59,7 @@ On archive un client avec qui on ne travaille plus ; on ne le supprime pas.
 | Archiver, désarchiver | Oui | Oui |
 | Supprimer définitivement | Non | Oui, après confirmation |
 
-La suppression efface aussi tout l'historique du client. Elle est irréversible.
+La suppression efface aussi tous les contacts et tout l'historique du client. Elle est irréversible.
 
 ### Historique
 
@@ -73,6 +74,7 @@ l'historique des événements, du plus récent au plus ancien :
 | Coordonnées modifiées | Les champs touchés : email, téléphone, site web, adresse |
 | Notes modifiées | — (le contenu des notes n'est pas copié dans l'historique) |
 | Client archivé / désarchivé | — |
+| Contact ajouté, modifié, supprimé, statut d'un contact modifié | Voir [Contacts](contacts.md#historique) |
 
 Un enregistrement qui modifie plusieurs choses produit plusieurs événements (par exemple un
 renommage et un changement de statut). Un enregistrement sans modification n'en produit aucun.
@@ -130,12 +132,13 @@ Contenu de `details` par type (documenté aussi dans `ClientActivityType`) :
 | `renamed` | `{"from": "Acme", "to": "Acme SAS"}` |
 | `status_changed` | `{"from": "prospect", "to": "client"}` (valeurs de l'enum) |
 | `details_updated` | `{"fields": ["email", "phone", "website", "address"]}` (champs touchés) |
+| `contact_*` | Voir [Contacts](contacts.md#historique-1) |
 
 Migration : `migrations/Version20261126203947.php`.
 
 ### Audit : `App\Doctrine\ClientAuditListener`
 
-Listener `onFlush` (`#[AsDoctrineListener]`) :
+Listener `onFlush` (`#[AsDoctrineListener]`), qui traite aussi les [contacts](contacts.md#historique-1) :
 
 1. Pour chaque `Client` inséré : `markCreated()` (dates et auteur), puis un événement `created`.
 2. Pour chaque `Client` modifié : lit le change set Doctrine et le traduit en événements métier
@@ -193,6 +196,7 @@ elle ne tient pas compte des accents (« Zebre » ne trouve pas « Zèbre »).
 | `templates/client/edit.html.twig` | Formulaire de modification, en sections |
 | `templates/client/_badges.html.twig` | Badges statut + « Archivé » |
 | `templates/client/_activity.html.twig` | Chronologie de l'historique |
+| `templates/client/_contacts.html.twig` | Section « Contacts » (voir [Contacts](contacts.md)) |
 
 Le thème de formulaire `templates/form/cairn_theme.html.twig` gère aussi les zones de texte et
 les listes déroulantes. Les textes suivent la [charte](DESIGN.md) (tutoiement, confirmations au
@@ -211,7 +215,6 @@ Helpers de test : `tests/Support/ClientFixturesTrait.php` (`persistClient()`, `a
 
 ### Évolutions possibles
 
-- Contacts (personnes) rattachés à un client.
 - Identifiants légaux (SIREN/SIRET, TVA intracommunautaire).
 - Pagination de la liste si le nombre de clients grandit.
 - Recherche insensible aux accents (extension PostgreSQL `unaccent`).

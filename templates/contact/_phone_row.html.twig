@@ -1,0 +1,15 @@
+{#
+ # One phone number row of the contact form, also rendered as the prototype of new rows
+ # (form_collection_controller.js). `phone` is the ContactPhoneType form view.
+ #}
+<li class="@container flex items-start gap-2" data-form-collection-target="item" data-test="phone-row">
+    <div class="grid flex-1 gap-3 @md:grid-cols-[13rem_minmax(0,1fr)]">
+        {{ form_row(phone.type) }}
+        {{ form_row(phone.number) }}
+    </div>
+    <button type="button" data-action="form-collection#remove"
+            aria-label="Retirer ce numéro" title="Retirer ce numéro"
+            class="mt-6.5 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-control text-ink-muted transition-colors duration-150 motion-reduce:transition-none hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+        {{ ux_icon('lucide:x', {class: 'size-4', 'aria-hidden': 'true'}) }}
+    </button>
+</li>

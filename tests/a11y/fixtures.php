@@ -7,6 +7,10 @@
 
 use App\Entity\Client;
 use App\Entity\ClientStatus;
+use App\Entity\Contact;
+use App\Entity\ContactPhone;
+use App\Entity\ContactStatus;
+use App\Entity\PhoneType;
 use App\Entity\User;
 use App\Kernel;
 use Symfony\Component\Dotenv\Dotenv;
@@ -67,6 +71,13 @@ foreach ([$client, $prospect, $archived] as $entity) {
     $em->persist($entity);
 }
 $em->flush();
+$jeanne = (new Contact($client))->setFirstName('Jeanne')->setLastName('Martin')->setJobTitle('Directrice des achats')
+    ->setEmail('jeanne.martin@pierres.test')
+    ->addPhone((new ContactPhone())->setNumber('06 12 34 56 78'))
+    ->addPhone((new ContactPhone())->setType(PhoneType::Direct)->setNumber('04 12 34 56 70'));
+$paul = (new Contact($client))->setFirstName('Paul')->setLastName('Bernard')->setStatus(ContactStatus::Left);
+$em->persist($jeanne);
+$em->persist($paul);
 // A few changes so the history shows each kind of event
 $client->setName('Pierres et Fils')->setStatus(ClientStatus::Prospect);
 $em->flush();
@@ -78,4 +89,5 @@ echo json_encode([
     'invitationToken' => $token,
     'clientId' => $client->getId(),
     'archivedClientId' => $archived->getId(),
+    'contactId' => $jeanne->getId(),
 ], \JSON_THROW_ON_ERROR);

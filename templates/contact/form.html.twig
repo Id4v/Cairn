@@ -1,0 +1,67 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block page_title %}{{ contact.id ? 'Modifier ' ~ contact.fullName : 'Ajouter un contact' }}{% endblock %}
+
+{% set focus_ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' %}
+{% set transition = 'transition-colors duration-150 motion-reduce:transition-none' %}
+
+{% block page_header %}
+    <a href="{{ path('client_show', {id: client.id}) }}#contacts"
+       class="mb-3 inline-flex items-center gap-1 rounded-control text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+        {{ ux_icon('lucide:arrow-left', {class: 'size-4', 'aria-hidden': 'true'}) }}
+        {{ client.name }}
+    </a>
+    {{ parent() }}
+{% endblock %}
+
+{% block content %}
+    {% set phones = form.phones %}
+    {% set prototype_row %}{{ include('contact/_phone_row.html.twig', {phone: phones.vars.prototype}) }}{% endset %}
+
+    {{ form_start(form, {attr: {class: 'flex max-w-3xl flex-col gap-6', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+
+        <section aria-labelledby="contact-form-person" class="@container rounded-card border border-line bg-surface p-5">
+            <h2 id="contact-form-person" class="mb-4 text-lg font-semibold">Personne</h2>
+            <div class="grid gap-5 @md:grid-cols-2">
+                {{ form_row(form.firstName, {attr: {autofocus: 'autofocus'}}) }}
+                {{ form_row(form.lastName) }}
+                {{ form_row(form.jobTitle) }}
+                {{ form_row(form.email) }}
+                <div class="@md:col-span-2">{{ form_row(form.status) }}</div>
+            </div>
+        </section>
+
+        <section aria-labelledby="contact-form-phones" class="rounded-card border border-line bg-surface p-5"
+                 data-controller="form-collection"
+                 data-form-collection-prototype-value="{{ prototype_row|e('html_attr') }}"
+                 data-form-collection-index-value="{{ phones|length > 0 ? (phones|last).vars.name + 1 : 0 }}">
+            <h2 id="contact-form-phones" class="mb-4 text-lg font-semibold">Téléphones</h2>
+            {{ form_errors(phones) }}
+            <ul class="flex flex-col gap-4" data-form-collection-target="list" data-test="phone-list">
+                {% for phone in phones %}
+                    {{ include('contact/_phone_row.html.twig', {phone: phone}) }}
+                {% endfor %}
+            </ul>
+            <p class="mt-3 text-xs text-ink-muted">Une ligne laissée sans numéro est ignorée.</p>
+            <button type="button" data-action="form-collection#add" data-form-collection-target="addButton"
+                    class="mt-4 inline-flex h-9 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-semibold text-ink hover:bg-tint {{ transition }} {{ focus_ring }}">
+                {{ ux_icon('lucide:plus', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                Ajouter un numéro
+            </button>
+        </section>
+        {% do phones.setRendered %}
+
+        <div class="flex flex-wrap justify-end gap-3">
+            <a href="{{ path('client_show', {id: client.id}) }}#contacts"
+               class="inline-flex h-9 items-center rounded-control px-3 text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+                Annuler
+            </a>
+            <button type="submit"
+                    class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover {{ transition }} {{ focus_ring }}">
+                {{ ux_icon('lucide:check', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                {{ contact.id ? 'Enregistrer' : 'Ajouter le contact' }}
+            </button>
+        </div>
+    {{ form_end(form) }}
+{% endblock %}
