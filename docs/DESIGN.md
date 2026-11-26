@@ -34,7 +34,7 @@ police arrondie et du ton des textes, **pas** d'effets visuels.
   main, pas d'icônes pleines ni d'emoji. En dev, une nouvelle icône est téléchargée et enregistrée
   dans `assets/icons/lucide/` au premier affichage : commiter ce fichier avec le template. Icône
   décorative : `aria-hidden`; bouton-icône seul : `aria-label` sur le bouton.
-- **Illustrations** : rares, en aplats limités à la palette (comme le logo aux trois pierres).
+- **Illustrations** : rares, en aplats limités à la palette (comme le logo en courbes de niveau).
   Pas de photos d'ambiance ni d'illustrations 3D.
 - **Mouvement** : transitions courtes (150 à 200ms) sur la couleur ou l'opacité au survol et au
   focus. Pas d'animations décoratives, de rebonds ni de parallaxe.
@@ -232,8 +232,9 @@ Ne jamais supprimer le focus visible.
 **État vide** : une phrase qui invite à agir + l'action principale. Le vocabulaire du sentier est
 bienvenu avec parcimonie (« Aucune balise pour l'instant. Crée la première pour commencer. »).
 
-**Logo** : trois pierres empilées (ellipses), les deux du bas en `primary`, celle du haut en `accent`.
-Favicon : `public/favicon.svg` (mêmes couleurs, bascule clair/sombre).
+**Logo** : courbes de niveau autour d'un sommet (relief, sentier, cible : garder le cap). Deux courbes
+au trait en `accent`, sommet plein en `primary`. Source : `assets/img/cairn.svg`.
+Favicon : `public/favicon.svg` (mêmes formes et couleurs, bascule clair/sombre).
 Partial `templates/_logo.html.twig` : `{{ include('_logo.html.twig', {size: 28}) }}`.
 
 ## 7. Textes de l'interface
