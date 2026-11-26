@@ -121,7 +121,14 @@ basculent déjà. N'utiliser `dark:` (qui suit le même choix) que pour un cas r
 - Échelle Tailwind par défaut (multiples de 4px). Valeurs usuelles : `gap-2`/`gap-3` dans un
   composant, `gap-6` entre blocs, `p-4`/`p-5` dans une carte, `py-8` pour le contenu de page.
 - Contenu principal : largeur max `max-w-6xl mx-auto px-4 sm:px-6`.
-- Formulaires : une colonne, largeur max `max-w-md`, label au-dessus du champ.
+- Formulaires courts (connexion, modale) : une colonne, largeur max `max-w-md`, label au-dessus du
+  champ.
+- Formulaires longs (plusieurs sections, ex. modifier un client) : une carte par section, sur toute
+  la largeur du contenu. À partir de `lg`, les sections se répartissent sur deux colonnes
+  (`grid items-start gap-6 lg:grid-cols-2`, chaque colonne empile ses cartes) ; en dessous, une seule
+  colonne. Dans une carte (`@container`), des champs courts et liés partagent une ligne seulement si
+  la carte est assez large (`@md:grid-cols-…`, ex. code postal + ville) : on raisonne sur la largeur
+  de la carte, pas de l'écran. Boutons en bas à droite, sous la grille.
 - Responsive : l'outil doit rester utilisable sur mobile (≥ 375px), mais le bureau est la cible
   principale.
 
