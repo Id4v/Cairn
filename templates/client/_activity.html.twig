@@ -30,6 +30,8 @@
                     </p>
                 {% elseif activity.type.value in ['contact_added', 'contact_removed'] %}
                     <p class="text-sm break-words">{{ details.contact }}</p>
+                {% elseif activity.type.value starts with 'project_' %}
+                    <p class="text-sm break-words">{{ details.project }}</p>
                 {% elseif activity.type.value == 'contact_updated' %}
                     <p class="text-sm break-words">{{ details.contact }} : {{ details.fields|map(field => contact_field_labels[field] ?? field)|join(', ', ' et ') }}</p>
                 {% elseif activity.type.value == 'contact_status_changed' %}

@@ -1,0 +1,116 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block page_title %}Projets{% endblock %}
+
+{% set focus_ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' %}
+{% set transition = 'transition-colors duration-150 motion-reduce:transition-none' %}
+{% set primary_button = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover ' ~ transition ~ ' ' ~ focus_ring %}
+{% set secondary_button = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-semibold text-ink hover:bg-tint ' ~ transition ~ ' ' ~ focus_ring %}
+{% set field = 'block h-9 cursor-pointer rounded-control border border-line-strong bg-field px-2 text-ink ' ~ transition ~ ' ' ~ focus_ring %}
+
+{% block page_actions %}
+    <button type="button" commandfor="new-project-dialog" command="show-modal" class="{{ primary_button }}">
+        {{ ux_icon('lucide:plus', {class: 'size-4', 'aria-hidden': 'true'}) }}
+        Ajouter un projet
+    </button>
+{% endblock %}
+
+{% block content %}
+    {% if has_projects %}
+        <form method="get" action="{{ path('project_index') }}" role="search" aria-label="Filtrer les projets"
+              class="mb-4 flex flex-wrap items-end gap-3" data-test="project-filters">
+            <div class="flex min-w-56 flex-1 flex-col gap-1.5">
+                <label for="filter-q" class="text-sm font-semibold">Rechercher</label>
+                <input type="search" id="filter-q" name="q" value="{{ filter.q }}" maxlength="255" placeholder="Nom du projet"
+                       class="block h-9 w-full rounded-control border border-line-strong bg-field px-3 text-ink placeholder:text-ink-muted {{ transition }} {{ focus_ring }}">
+            </div>
+            <div class="flex flex-col gap-1.5">
+                <label for="filter-client" class="text-sm font-semibold">Client</label>
+                <select id="filter-client" name="client" class="{{ field }} max-w-64">
+                    <option value="">Tous les clients</option>
+                    {% for client in filter_clients %}
+                        <option value="{{ client.id }}" {{ filter.client == client.id ? 'selected' }}>{{ client.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex flex-col gap-1.5">
+                <label for="filter-status" class="text-sm font-semibold">Statut</label>
+                <select id="filter-status" name="status" class="{{ field }}">
+                    <option value="">Tous les statuts</option>
+                    {% for status in enum_cases('App\\Entity\\ProjectStatus') %}
+                        <option value="{{ status.value }}" {{ filter.status == status ? 'selected' }}>{{ status.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex h-9 items-center gap-2">
+                <input type="checkbox" id="filter-archived" name="archived" value="1" {{ filter.archived ? 'checked' }}
+                       class="size-4 cursor-pointer rounded-control border-line-strong accent-primary {{ focus_ring }}">
+                <label for="filter-archived" class="cursor-pointer text-sm font-semibold">Afficher les archivés</label>
+            </div>
+            <div class="flex h-9 items-center gap-3">
+                <button type="submit" class="{{ secondary_button }}">
+                    {{ ux_icon('lucide:search', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                    Filtrer
+                </button>
+                {% if filter.active %}
+                    <a href="{{ path('project_index') }}" class="rounded-control text-sm font-semibold text-primary-ink underline-offset-4 hover:underline {{ focus_ring }}">Effacer les filtres</a>
+                {% endif %}
+            </div>
+        </form>
+
+        <p class="mb-2 text-sm text-ink-muted" aria-live="polite" data-test="project-count">
+            {{ projects|length }} projet{{ projects|length > 1 ? 's' }}{{ filter.active ? ' correspond' ~ (projects|length > 1 ? 'ent' : '') ~ ' à tes filtres' }}
+        </p>
+
+        {% if projects is empty %}
+            <div class="rounded-card border border-line bg-surface px-6 py-10 text-center" data-test="project-no-match">
+                <p class="text-sm">Aucun projet ne correspond à tes filtres.</p>
+                <p class="mt-1 text-sm text-ink-muted">Vérifie l’orthographe ou <a href="{{ path('project_index') }}" class="rounded-control font-semibold text-primary-ink underline underline-offset-4 {{ focus_ring }}">affiche tous les projets</a>.</p>
+            </div>
+        {% else %}
+            <div class="relative overflow-x-auto rounded-card border border-line bg-surface">
+                <table class="w-full min-w-2xl text-left text-sm">
+                    <caption class="sr-only">Projets, avec leur client, leur statut, leur contact principal et leur dernière modification</caption>
+                    <thead class="border-b border-line text-xs font-semibold text-ink-muted">
+                        <tr>
+                            <th scope="col" class="px-4 py-2.5 font-semibold">Nom</th>
+                            <th scope="col" class="px-4 py-2.5 font-semibold">Client</th>
+                            <th scope="col" class="px-4 py-2.5 font-semibold">Statut</th>
+                            <th scope="col" class="px-4 py-2.5 font-semibold">Contact principal</th>
+                            <th scope="col" class="px-4 py-2.5 font-semibold">Modifié le</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for project in projects %}
+                            <tr class="border-t border-line first:border-t-0" data-test="project-row" data-name="{{ project.name }}">
+                                <td class="px-4 py-2">
+                                    <a href="{{ path('project_show', {id: project.id}) }}" class="rounded-control font-semibold text-ink underline-offset-4 hover:text-primary-ink hover:underline {{ focus_ring }}">{{ project.name }}</a>
+                                </td>
+                                <td class="px-4 py-2">
+                                    <a href="{{ path('client_show', {id: project.client.id}) }}" class="rounded-control text-ink-muted underline-offset-4 hover:text-ink hover:underline {{ focus_ring }}" data-test="project-client">{{ project.client.name }}</a>
+                                </td>
+                                <td class="px-4 py-2">{{ include('project/_badges.html.twig', {project: project}) }}</td>
+                                <td class="px-4 py-2 text-ink-muted" data-test="project-primary-contact">{{ project.primaryContact ? project.primaryContact.fullName : '—' }}</td>
+                                <td class="px-4 py-2 whitespace-nowrap text-ink-muted">{{ project.updatedAt|date('d/m/Y') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    {% else %}
+        <section class="rounded-card border border-line bg-surface px-6 py-12 text-center" data-test="project-empty-state">
+            <div class="mx-auto flex max-w-md flex-col items-center gap-3">
+                {{ ux_icon('lucide:folder-kanban', {class: 'size-8 text-accent', 'aria-hidden': 'true'}) }}
+                <h2 class="text-lg font-semibold">Aucun projet pour l’instant</h2>
+                <p class="text-sm text-ink-muted">Ajoute un premier projet pour l’un de tes clients, même s’il n’est qu’en discussion.</p>
+                <button type="button" commandfor="new-project-dialog" command="show-modal" class="{{ secondary_button }} mt-2">
+                    {{ ux_icon('lucide:plus', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                    Ajouter un projet
+                </button>
+            </div>
+        </section>
+    {% endif %}
+
+    {{ include('project/_new_dialog.html.twig', {form: new_form, open: new_dialog_open, fixed_client: fixed_client}) }}
+{% endblock %}

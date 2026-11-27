@@ -1,0 +1,112 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block page_title %}{{ project.name }}{% endblock %}
+
+{% set focus_ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' %}
+{% set transition = 'transition-colors duration-150 motion-reduce:transition-none' %}
+{% set primary_button = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover ' ~ transition ~ ' ' ~ focus_ring %}
+{% set secondary_button = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-semibold text-ink hover:bg-tint ' ~ transition ~ ' ' ~ focus_ring %}
+{% set link = 'rounded-control font-semibold text-primary-ink underline underline-offset-4 ' ~ focus_ring %}
+
+{% block page_header %}
+    <a href="{{ path('project_index') }}"
+       class="mb-3 inline-flex items-center gap-1 rounded-control text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+        {{ ux_icon('lucide:arrow-left', {class: 'size-4', 'aria-hidden': 'true'}) }}
+        Tous les projets
+    </a>
+    {{ parent() }}
+{% endblock %}
+
+{% block page_actions %}
+    {% if project.archived %}
+        <form method="post" action="{{ path('project_restore', {id: project.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('project-archive-' ~ project.id) }}">
+            <button type="submit" class="{{ secondary_button }}">
+                {{ ux_icon('lucide:archive-restore', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                Désarchiver
+            </button>
+        </form>
+    {% else %}
+        <form method="post" action="{{ path('project_archive', {id: project.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('project-archive-' ~ project.id) }}">
+            <button type="submit" class="{{ secondary_button }}">
+                {{ ux_icon('lucide:archive', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                Archiver
+            </button>
+        </form>
+    {% endif %}
+    {% if is_granted('PROJECT_DELETE', project) %}
+        <button type="button" commandfor="delete-project-dialog" command="show-modal" class="{{ secondary_button|replace({'text-ink ': 'text-danger ', 'hover:bg-tint': 'hover:bg-danger-soft'}) }}">
+            {{ ux_icon('lucide:trash-2', {class: 'size-4', 'aria-hidden': 'true'}) }}
+            Supprimer
+        </button>
+    {% endif %}
+    <a href="{{ path('project_edit', {id: project.id}) }}" class="{{ primary_button }}">
+        {{ ux_icon('lucide:pencil', {class: 'size-4', 'aria-hidden': 'true'}) }}
+        Modifier
+    </a>
+{% endblock %}
+
+{% block content %}
+    <div class="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+        {{ include('project/_badges.html.twig', {project: project}) }}
+        {% if project.archived %}
+            <span class="text-sm text-ink-muted">depuis le {{ project.archivedAt|date('d/m/Y') }}</span>
+        {% endif %}
+        <span class="inline-flex items-center gap-1.5 text-sm">
+            {{- ux_icon('lucide:building-2', {class: 'size-4 text-ink-muted', 'aria-hidden': 'true'}) }}
+            <span class="text-ink-muted">Client :</span>
+            <a href="{{ path('client_show', {id: project.client.id}) }}" class="{{ link }}" data-test="project-client">{{ project.client.name }}</a>
+            {%- if project.client.archived %} <span class="text-ink-muted">(archivé)</span>{% endif %}
+        </span>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div class="flex flex-col gap-6">
+            <section aria-labelledby="project-description-title" class="rounded-card border border-line bg-surface p-5">
+                <h2 id="project-description-title" class="mb-4 text-lg font-semibold">Description</h2>
+                {% if project.description %}
+                    <div class="text-sm break-words whitespace-pre-line" data-test="project-description">{{ project.description }}</div>
+                {% else %}
+                    <p class="text-sm text-ink-muted" data-test="project-description-empty">
+                        Aucune description. <a href="{{ path('project_edit', {id: project.id}) }}" class="{{ link }}">Décris le projet</a> : contexte, périmètre, objectifs.
+                    </p>
+                {% endif %}
+            </section>
+        </div>
+
+        <section aria-labelledby="project-history-title" class="self-start rounded-card border border-line bg-surface p-5">
+            <h2 id="project-history-title" class="text-lg font-semibold">Historique</h2>
+            <p class="mt-1 mb-4 text-xs text-ink-muted">
+                Créé le {{ project.createdAt|date('d/m/Y') }}{% if project.createdBy %} par {{ project.createdBy.email }}{% endif %},
+                modifié le {{ project.updatedAt|date('d/m/Y à H:i') }}{% if project.updatedBy %} par {{ project.updatedBy.email }}{% endif %}.
+            </p>
+            {{ include('project/_activity.html.twig', {activities: activities}) }}
+        </section>
+    </div>
+
+    {% if is_granted('PROJECT_DELETE', project) %}
+        {% embed '_dialog.html.twig' with {id: 'delete-project-dialog', title: 'Supprimer le projet', described_by: 'delete-project-description'} %}
+            {% block dialog_body %}
+                <p id="delete-project-description" class="text-sm">
+                    Le projet <strong class="font-semibold">{{ project.name }}</strong>, ses notes et tout son historique seront supprimés définitivement.
+                    Cette action est irréversible.
+                </p>
+                {% if not project.archived %}
+                    <p class="mt-2 text-sm text-ink-muted">Pour le retirer de la liste sans rien perdre, archive-le plutôt.</p>
+                {% endif %}
+                <form method="post" action="{{ path('project_delete', {id: project.id}) }}" class="mt-6 flex flex-wrap justify-end gap-3">
+                    <input type="hidden" name="_token" value="{{ csrf_token('project-delete-' ~ project.id) }}">
+                    <button type="button" commandfor="delete-project-dialog" command="close"
+                            class="inline-flex h-9 cursor-pointer items-center rounded-control px-3 text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+                        Annuler
+                    </button>
+                    <button type="submit" class="{{ secondary_button|replace({'text-ink ': 'text-danger ', 'hover:bg-tint': 'hover:bg-danger-soft'}) }}">
+                        {{ ux_icon('lucide:trash-2', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                        Supprimer définitivement
+                    </button>
+                </form>
+            {% endblock %}
+        {% endembed %}
+    {% endif %}
+{% endblock %}

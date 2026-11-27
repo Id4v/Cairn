@@ -11,6 +11,7 @@ use App\Entity\Contact;
 use App\Entity\ContactPhone;
 use App\Entity\ContactStatus;
 use App\Entity\PhoneType;
+use App\Entity\Project;
 use App\Entity\User;
 use App\Kernel;
 use Symfony\Component\Dotenv\Dotenv;
@@ -27,7 +28,11 @@ $em = $kernel->getContainer()->get('doctrine')->getManager();
 // Native hash, accepted by the "auto" password hasher of security.yaml
 $hash = static fn (string $plain): string => password_hash($plain, \PASSWORD_BCRYPT, ['cost' => 4]);
 
-// Clients first: their history goes with them (ON DELETE CASCADE)
+// Projects, then clients (a client with projects cannot be deleted): their history goes with them
+foreach ($em->getRepository(Project::class)->findAll() as $project) {
+    $em->remove($project);
+}
+$em->flush();
 foreach ($em->getRepository(Client::class)->findAll() as $client) {
     $em->remove($client);
 }

@@ -106,6 +106,8 @@
 
             {{ include('client/_contacts.html.twig', {client: client}) }}
 
+            {{ include('client/_projects.html.twig', {client: client, projects: projects}) }}
+
             <section aria-labelledby="client-notes-title" class="rounded-card border border-line bg-surface p-5">
                 <h2 id="client-notes-title" class="mb-4 text-lg font-semibold">Notes</h2>
                 {% if client.notes %}
@@ -129,25 +131,38 @@
     {% if is_granted('CLIENT_DELETE', client) %}
         {% embed '_dialog.html.twig' with {id: 'delete-client-dialog', title: 'Supprimer le client', described_by: 'delete-client-description'} %}
             {% block dialog_body %}
-                <p id="delete-client-description" class="text-sm">
-                    Le client <strong class="font-semibold">{{ client.name }}</strong> et tout son historique seront supprimés définitivement.
-                    Cette action est irréversible.
-                </p>
-                {% if not client.archived %}
-                    <p class="mt-2 text-sm text-ink-muted">Pour le retirer de la liste sans rien perdre, archive-le plutôt.</p>
+                {% if client.projects is not empty %}
+                    <p id="delete-client-description" class="text-sm" data-test="client-delete-blocked">
+                        <strong class="font-semibold">{{ client.name }}</strong> a {{ client.projects|length }} projet{{ client.projects|length > 1 ? 's' }} :
+                        il ne peut pas être supprimé, pour ne pas perdre leur historique.
+                        {% if not client.archived %}Archive-le pour le retirer de la liste sans rien perdre.{% endif %}
+                    </p>
+                    <div class="mt-6 flex justify-end">
+                        <button type="button" commandfor="delete-client-dialog" command="close" class="{{ secondary_button }}">Fermer</button>
+                    </div>
+                {% else %}
+                    <p id="delete-client-description" class="text-sm">
+                        Le client <strong class="font-semibold">{{ client.name }}</strong> et tout son historique seront supprimés définitivement.
+                        Cette action est irréversible.
+                    </p>
+                    {% if not client.archived %}
+                        <p class="mt-2 text-sm text-ink-muted">Pour le retirer de la liste sans rien perdre, archive-le plutôt.</p>
+                    {% endif %}
+                    <form method="post" action="{{ path('client_delete', {id: client.id}) }}" class="mt-6 flex flex-wrap justify-end gap-3">
+                        <input type="hidden" name="_token" value="{{ csrf_token('client-delete-' ~ client.id) }}">
+                        <button type="button" commandfor="delete-client-dialog" command="close"
+                                class="inline-flex h-9 cursor-pointer items-center rounded-control px-3 text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+                            Annuler
+                        </button>
+                        <button type="submit" class="{{ secondary_button|replace({'text-ink ': 'text-danger ', 'hover:bg-tint': 'hover:bg-danger-soft'}) }}">
+                            {{ ux_icon('lucide:trash-2', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                            Supprimer définitivement
+                        </button>
+                    </form>
                 {% endif %}
-                <form method="post" action="{{ path('client_delete', {id: client.id}) }}" class="mt-6 flex flex-wrap justify-end gap-3">
-                    <input type="hidden" name="_token" value="{{ csrf_token('client-delete-' ~ client.id) }}">
-                    <button type="button" commandfor="delete-client-dialog" command="close"
-                            class="inline-flex h-9 cursor-pointer items-center rounded-control px-3 text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
-                        Annuler
-                    </button>
-                    <button type="submit" class="{{ secondary_button|replace({'text-ink ': 'text-danger ', 'hover:bg-tint': 'hover:bg-danger-soft'}) }}">
-                        {{ ux_icon('lucide:trash-2', {class: 'size-4', 'aria-hidden': 'true'}) }}
-                        Supprimer définitivement
-                    </button>
-                </form>
             {% endblock %}
         {% endembed %}
     {% endif %}
+
+    {{ include('project/_new_dialog.html.twig', {form: new_project_form, open: false, fixed_client: client}) }}
 {% endblock %}

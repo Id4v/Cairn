@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Client\ClientFilter;
 use App\Entity\Client;
+use App\Entity\Project;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -46,5 +47,21 @@ class ClientRepository extends ServiceEntityRepository
 
         /* @var list<Client> */
         return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * Clients that have at least one project, by name (client filter of the project list).
+     *
+     * @return list<Client>
+     */
+    public function findWithProjects(): array
+    {
+        /* @var list<Client> */
+        return $this->createQueryBuilder('c')
+            ->andWhere('EXISTS (SELECT 1 FROM '.Project::class.' p WHERE p.client = c)')
+            ->orderBy('LOWER(c.name)', 'ASC')
+            ->addOrderBy('c.id', 'ASC')
+            ->getQuery()
+            ->getResult();
     }
 }

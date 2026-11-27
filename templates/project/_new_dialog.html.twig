@@ -1,0 +1,35 @@
+{#
+ # Quick creation dialog of a project (NewProjectType), on the project list and on a client page.
+ # Usage: {{ include('project/_new_dialog.html.twig', {form: new_form, open: false, fixed_client: client|null}) }}
+ #}
+{% set focus_ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' %}
+{% set transition = 'transition-colors duration-150 motion-reduce:transition-none' %}
+
+{% embed '_dialog.html.twig' with {id: 'new-project-dialog', title: 'Ajouter un projet', open: open} %}
+    {% block dialog_body %}
+        <p class="mb-5 text-sm text-ink-muted">
+            {%- if fixed_client %}
+                Projet pour <strong class="font-semibold text-ink">{{ fixed_client.name }}</strong>.
+            {%- endif %}
+            Commence par le nom et le statut : tu complèteras la description, les contacts et les notes sur sa fiche.
+        </p>
+
+        {{ form_start(form, {attr: {class: 'flex flex-col gap-5', novalidate: 'novalidate'}}) }}
+            {{ form_row(form.name, {attr: {autofocus: 'autofocus'}}) }}
+            {% if form.client is defined %}{{ form_row(form.client) }}{% endif %}
+            {{ form_row(form.status) }}
+
+            <div class="flex flex-wrap justify-end gap-3 pt-1">
+                <button type="button" commandfor="new-project-dialog" command="close"
+                        class="inline-flex h-9 cursor-pointer items-center rounded-control px-3 text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+                    Annuler
+                </button>
+                <button type="submit"
+                        class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover {{ transition }} {{ focus_ring }}">
+                    {{ ux_icon('lucide:plus', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                    Créer le projet
+                </button>
+            </div>
+        {{ form_end(form) }}
+    {% endblock %}
+{% endembed %}

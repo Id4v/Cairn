@@ -1,0 +1,38 @@
+{#
+ # Project history, most recent first (ProjectActivity entries, see docs/projects.md).
+ # Usage: {{ include('project/_activity.html.twig', {activities: activities}) }}
+ #}
+<ol class="flex flex-col" data-test="project-activity">
+    {% for activity in activities %}
+        {% set details = activity.details %}
+        <li class="flex gap-3 border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0" data-test="project-activity-item" data-type="{{ activity.type.value }}">
+            <span class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-control bg-tint text-primary-ink">
+                {{- ux_icon(activity.type.icon, {class: 'size-4', 'aria-hidden': 'true'}) -}}
+            </span>
+            <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold">{{ activity.type.label }}</p>
+                {% if activity.type.value == 'renamed' %}
+                    <p class="text-sm break-words">« {{ details.from }} » devient « {{ details.to }} »</p>
+                {% elseif activity.type.value == 'status_changed' %}
+                    {% set from = enum('App\\Entity\\ProjectStatus').tryFrom(details.from) %}
+                    {% set to = enum('App\\Entity\\ProjectStatus').tryFrom(details.to) %}
+                    <p class="text-sm">{{ from ? from.label : details.from }} → {{ to ? to.label : details.to }}</p>
+                {% elseif activity.type.value == 'primary_contact_changed' %}
+                    <p class="text-sm break-words">
+                        {%- if details.to and details.from %}{{ details.from }} → {{ details.to }}
+                        {%- elseif details.to %}{{ details.to }}
+                        {%- else %}{{ details.from }} n’est plus contact principal{% endif -%}
+                    </p>
+                {% elseif activity.type.value in ['contact_added', 'contact_removed'] %}
+                    <p class="text-sm break-words">{{ details.contact }}</p>
+                {% endif %}
+                <p class="mt-0.5 text-xs text-ink-muted">
+                    <time datetime="{{ activity.occurredAt|date('c') }}">{{ activity.occurredAt|date('d/m/Y à H:i') }}</time>
+                    {%- if activity.actorLabel %} · par {{ activity.actorLabel }}{% endif %}
+                </p>
+            </div>
+        </li>
+    {% else %}
+        <li class="text-sm text-ink-muted">Aucun événement enregistré.</li>
+    {% endfor %}
+</ol>

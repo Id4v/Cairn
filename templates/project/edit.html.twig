@@ -1,0 +1,49 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block page_title %}Modifier {{ project.name }}{% endblock %}
+
+{% set focus_ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' %}
+{% set transition = 'transition-colors duration-150 motion-reduce:transition-none' %}
+
+{% block page_header %}
+    <a href="{{ path('project_show', {id: project.id}) }}"
+       class="mb-3 inline-flex items-center gap-1 rounded-control text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+        {{ ux_icon('lucide:arrow-left', {class: 'size-4', 'aria-hidden': 'true'}) }}
+        Retour à la fiche
+    </a>
+    {{ parent() }}
+{% endblock %}
+
+{% block content %}
+    {{ form_start(form, {attr: {class: 'flex max-w-3xl flex-col gap-6', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+
+        <section aria-labelledby="project-form-identity" class="@container rounded-card border border-line bg-surface p-5">
+            <h2 id="project-form-identity" class="mb-4 text-lg font-semibold">Projet</h2>
+            <div class="grid gap-5 @md:grid-cols-[minmax(0,1fr)_12rem]">
+                {{ form_row(form.name) }}
+                {{ form_row(form.status) }}
+                <p class="text-sm text-ink-muted @md:col-span-2">
+                    Client : <strong class="font-semibold text-ink">{{ project.client.name }}</strong>. Un projet reste rattaché à son client.
+                </p>
+            </div>
+        </section>
+
+        <section aria-labelledby="project-form-description" class="rounded-card border border-line bg-surface p-5">
+            <h2 id="project-form-description" class="mb-4 text-lg font-semibold">Description</h2>
+            {{ form_row(form.description) }}
+        </section>
+
+        <div class="flex flex-wrap justify-end gap-3">
+            <a href="{{ path('project_show', {id: project.id}) }}"
+               class="inline-flex h-9 items-center rounded-control px-3 text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+                Annuler
+            </a>
+            <button type="submit"
+                    class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover {{ transition }} {{ focus_ring }}">
+                {{ ux_icon('lucide:check', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                Enregistrer
+            </button>
+        </div>
+    {{ form_end(form) }}
+{% endblock %}

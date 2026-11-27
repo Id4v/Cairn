@@ -1,0 +1,166 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\Client;
+use App\Entity\Project;
+use App\Form\NewProjectType;
+use App\Form\ProjectType;
+use App\Project\NewProject;
+use App\Project\ProjectFilter;
+use App\Repository\ClientRepository;
+use App\Repository\ProjectActivityRepository;
+use App\Repository\ProjectRepository;
+use App\Security\Voter\ProjectVoter;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\ExpressionLanguage\Expression;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\HttpKernel\Attribute\MapQueryString;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Serializer\Normalizer\BackedEnumNormalizer;
+
+/**
+ * Project management, open to every logged-in user; only deletion is reserved to admins (ProjectVoter).
+ * History and audit columns are handled by App\Doctrine\ProjectAuditListener on flush.
+ */
+#[Route('/projets', name: 'project_')]
+final class ProjectController extends AbstractController
+{
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly ProjectRepository $projects,
+        private readonly ClientRepository $clients,
+        private readonly ClockInterface $clock,
+    ) {
+    }
+
+    #[Route('', name: 'index', methods: ['GET'])]
+    public function index(
+        // An unknown status (hand-edited URL) shows every status instead of a 404
+        #[MapQueryString(serializationContext: [BackedEnumNormalizer::ALLOW_INVALID_VALUES => true])]
+        ProjectFilter $filter = new ProjectFilter(),
+    ): Response {
+        return $this->renderIndex($filter, $this->createNewForm(new NewProject()), newDialogOpen: false);
+    }
+
+    /**
+     * The creation form lives in a dialog of the list page (and of the client page, with
+     * `?client={id}`): on GET (direct link) or after a validation error, the list is rendered with
+     * the dialog already open.
+     */
+    #[Route('/nouveau', name: 'new', methods: ['GET', 'POST'])]
+    public function new(Request $request, #[MapQueryParameter(name: 'client')] ?int $clientId = null): Response
+    {
+        $client = $clientId !== null ? $this->clients->find($clientId) : null;
+        $data = new NewProject($client);
+        $form = $this->createNewForm($data, $client);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $project = $data->toProject();
+            $this->entityManager->persist($project);
+            $this->entityManager->flush();
+            $this->addFlash('success', \sprintf('Projet « %s » créé. Ajoute sa description et ses contacts quand tu les as.', $project->getName()));
+
+            return $this->redirectToRoute('project_show', ['id' => $project->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->renderIndex(new ProjectFilter(), $form, newDialogOpen: true, fixedClient: $client);
+    }
+
+    #[Route('/{id}', name: 'show', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function show(Project $project, ProjectActivityRepository $activities): Response
+    {
+        return $this->render('project/show.html.twig', [
+            'project' => $project,
+            'activities' => $activities->findTimeline($project),
+        ]);
+    }
+
+    #[Route('/{id}/modifier', name: 'edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function edit(Request $request, Project $project): Response
+    {
+        $form = $this->createForm(ProjectType::class, $project);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->entityManager->flush();
+            $this->addFlash('success', 'Projet enregistré.');
+
+            return $this->redirectToRoute('project_show', ['id' => $project->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('project/edit.html.twig', ['project' => $project, 'form' => $form]);
+    }
+
+    #[Route('/{id}/archiver', name: 'archive', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsCsrfTokenValid(new Expression('"project-archive-" ~ args["project"].getId()'))]
+    public function archive(Project $project): Response
+    {
+        $project->archive($this->clock->now());
+        $this->entityManager->flush();
+        $this->addFlash('success', \sprintf('Projet « %s » archivé. Il n’apparaît plus dans la liste, sauf si tu affiches les archivés.', $project->getName()));
+
+        return $this->redirectToRoute('project_show', ['id' => $project->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/{id}/desarchiver', name: 'restore', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsCsrfTokenValid(new Expression('"project-archive-" ~ args["project"].getId()'))]
+    public function restore(Project $project): Response
+    {
+        $project->restore();
+        $this->entityManager->flush();
+        $this->addFlash('success', \sprintf('Projet « %s » désarchivé.', $project->getName()));
+
+        return $this->redirectToRoute('project_show', ['id' => $project->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/{id}/supprimer', name: 'delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted(ProjectVoter::DELETE, 'project')]
+    #[IsCsrfTokenValid(new Expression('"project-delete-" ~ args["project"].getId()'))]
+    public function delete(Project $project): Response
+    {
+        $name = $project->getName();
+        $client = $project->getClient();
+        $client->getProjects()->removeElement($project);
+        $this->entityManager->remove($project);
+        $this->entityManager->flush();
+        $this->addFlash('success', \sprintf('Projet « %s » supprimé, avec son historique. L’historique du client garde la trace de la suppression.', $name));
+
+        return $this->redirectToRoute('project_index', status: Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * @param FormInterface<NewProject> $newForm
+     */
+    private function renderIndex(ProjectFilter $filter, FormInterface $newForm, bool $newDialogOpen, ?Client $fixedClient = null): Response
+    {
+        return $this->render('project/index.html.twig', [
+            'projects' => $this->projects->findByFilter($filter),
+            'filter' => $filter,
+            'filter_clients' => $this->clients->findWithProjects(),
+            'has_projects' => $this->projects->count() > 0,
+            'new_form' => $newForm,
+            'new_dialog_open' => $newDialogOpen,
+            'fixed_client' => $fixedClient,
+        ]);
+    }
+
+    /**
+     * @return FormInterface<NewProject>
+     */
+    private function createNewForm(NewProject $data, ?Client $fixedClient = null): FormInterface
+    {
+        return $this->createForm(NewProjectType::class, $data, [
+            'action' => $this->generateUrl('project_new', $fixedClient !== null ? ['client' => $fixedClient->getId()] : []),
+            'fixed_client' => $fixedClient !== null,
+        ]);
+    }
+}

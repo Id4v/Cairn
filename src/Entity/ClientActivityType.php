@@ -31,6 +31,14 @@ enum ClientActivityType: string
     case ContactRemoved = 'contact_removed';
     /** details: {from: full name|null, to: full name|null} */
     case PrimaryContactChanged = 'primary_contact_changed';
+    /** details: {project: name} (the project's own history has the rest) */
+    case ProjectCreated = 'project_created';
+    /** details: {project: name} */
+    case ProjectArchived = 'project_archived';
+    /** details: {project: name} */
+    case ProjectRestored = 'project_restored';
+    /** details: {project: name at the time of deletion} */
+    case ProjectRemoved = 'project_removed';
 
     public function label(): string
     {
@@ -47,6 +55,10 @@ enum ClientActivityType: string
             self::ContactStatusChanged => 'Statut d’un contact modifié',
             self::ContactRemoved => 'Contact supprimé',
             self::PrimaryContactChanged => 'Contact principal modifié',
+            self::ProjectCreated => 'Projet créé',
+            self::ProjectArchived => 'Projet archivé',
+            self::ProjectRestored => 'Projet désarchivé',
+            self::ProjectRemoved => 'Projet supprimé',
         };
     }
 
@@ -65,6 +77,10 @@ enum ClientActivityType: string
             self::ContactStatusChanged => 'lucide:user-cog',
             self::ContactRemoved => 'lucide:user-minus',
             self::PrimaryContactChanged => 'lucide:star',
+            self::ProjectCreated => 'lucide:folder-plus',
+            self::ProjectArchived => 'lucide:archive',
+            self::ProjectRestored => 'lucide:archive-restore',
+            self::ProjectRemoved => 'lucide:folder-x',
         };
     }
 }
