@@ -32,6 +32,8 @@ trait ProjectFixturesTrait
     protected static function persistContact(Client $client, string $lastName, ?string $firstName = null): Contact
     {
         $contact = (new Contact($client))->setLastName($lastName)->setFirstName($firstName);
+        // Contact does not add itself to the client: keep the managed client in sync for later requests
+        $client->getContacts()->add($contact);
 
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $em->persist($contact);

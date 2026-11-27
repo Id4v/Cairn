@@ -104,9 +104,12 @@ final class ContactController extends AbstractController
     {
         $client = $contact->getClient();
         $name = $contact->getFullName();
-        // Explicitly, so the history says the client no longer has a primary contact
+        // Explicitly, so the histories say the client and its projects no longer have this contact
         if ($client->isPrimaryContact($contact)) {
             $client->setPrimaryContact(null);
+        }
+        foreach ($contact->getProjects()->toArray() as $project) {
+            $project->removeContact($contact);
         }
         $this->entityManager->remove($contact);
         $this->entityManager->flush();

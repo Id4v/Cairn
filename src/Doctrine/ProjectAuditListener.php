@@ -13,7 +13,6 @@ use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Events;
-use Doctrine\ORM\PersistentCollection;
 use Doctrine\ORM\UnitOfWork;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Clock\ClockInterface;
@@ -56,6 +55,21 @@ final class ProjectAuditListener
             }
         }
 
+        // Contacts are added and removed one by one (Project::addContact() / removeContact()), never
+        // cleared. Additions are recorded before the field changes and removals after, so that "added,
+        // then made primary" and "no longer primary, then removed" read in that order.
+        /** @var list<array{Project, list<array{ProjectActivityType, array<string, mixed>}>}> $removals */
+        $removals = [];
+        foreach ($uow->getScheduledCollectionUpdates() as $collection) {
+            $project = $collection->getOwner();
+            if (!$project instanceof Project || $collection->getMapping()->fieldName !== 'contacts' || $uow->isScheduledForInsert($project) || $uow->isScheduledForDelete($project)) {
+                continue;
+            }
+
+            $this->recordAll($em, $uow, $project, $this->contactEvents($collection->getInsertDiff(), ProjectActivityType::ContactAdded), $now);
+            $removals[] = [$project, $this->contactEvents($collection->getDeleteDiff(), ProjectActivityType::ContactRemoved)];
+        }
+
         foreach ($uow->getScheduledEntityUpdates() as $entity) {
             if ($entity instanceof Project) {
                 // Only field changes ([old, new] pairs) matter here; contacts are collection updates
@@ -68,14 +82,8 @@ final class ProjectAuditListener
             }
         }
 
-        // Contacts are added and removed one by one (Project::addContact() / removeContact()), never cleared
-        foreach ($uow->getScheduledCollectionUpdates() as $collection) {
-            $project = $collection->getOwner();
-            if (!$project instanceof Project || $collection->getMapping()->fieldName !== 'contacts' || $uow->isScheduledForInsert($project) || $uow->isScheduledForDelete($project)) {
-                continue;
-            }
-
-            $this->recordAll($em, $uow, $project, $this->contactEvents($collection), $now);
+        foreach ($removals as [$project, $events]) {
+            $this->recordAll($em, $uow, $project, $events, $now);
         }
 
         foreach ($uow->getScheduledEntityDeletions() as $entity) {
@@ -126,22 +134,16 @@ final class ProjectAuditListener
     }
 
     /**
-     * @param PersistentCollection<array-key, object> $collection
+     * @param array<array-key, object> $contacts
      *
      * @return list<array{ProjectActivityType, array<string, mixed>}>
      */
-    private function contactEvents(PersistentCollection $collection): array
+    private function contactEvents(array $contacts, ProjectActivityType $type): array
     {
         $events = [];
-
-        foreach ($collection->getInsertDiff() as $contact) {
+        foreach ($contacts as $contact) {
             if ($contact instanceof Contact) {
-                $events[] = [ProjectActivityType::ContactAdded, ['contact' => $contact->getFullName()]];
-            }
-        }
-        foreach ($collection->getDeleteDiff() as $contact) {
-            if ($contact instanceof Contact) {
-                $events[] = [ProjectActivityType::ContactRemoved, ['contact' => $contact->getFullName()]];
+                $events[] = [$type, ['contact' => $contact->getFullName()]];
             }
         }
 

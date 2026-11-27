@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Client;
 use App\Entity\Project;
+use App\Form\AddProjectContactType;
 use App\Form\NewProjectType;
 use App\Form\ProjectType;
 use App\Project\NewProject;
@@ -81,6 +82,10 @@ final class ProjectController extends AbstractController
         return $this->render('project/show.html.twig', [
             'project' => $project,
             'activities' => $activities->findTimeline($project),
+            'add_contact_form' => $this->createForm(AddProjectContactType::class, null, [
+                'project' => $project,
+                'action' => $this->generateUrl('project_contact_add', ['projectId' => $project->getId()]),
+            ]),
         ]);
     }
 
