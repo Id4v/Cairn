@@ -80,6 +80,14 @@ class Client
     #[ORM\OrderBy(['status' => 'ASC', 'lastName' => 'ASC', 'firstName' => 'ASC'])]
     private Collection $contacts;
 
+    /**
+     * A client with projects cannot be deleted: archive it instead.
+     *
+     * @var Collection<int, Project>
+     */
+    #[ORM\OneToMany(targetEntity: Project::class, mappedBy: 'client')]
+    private Collection $projects;
+
     /** At most one per client, in post; SET NULL when the contact is deleted */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
@@ -89,6 +97,7 @@ class Client
     {
         $this->address = new Address();
         $this->contacts = new ArrayCollection();
+        $this->projects = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -203,6 +212,14 @@ class Client
     public function getContacts(): Collection
     {
         return $this->contacts;
+    }
+
+    /**
+     * @return Collection<int, Project>
+     */
+    public function getProjects(): Collection
+    {
+        return $this->projects;
     }
 
     public function getPrimaryContact(): ?Contact

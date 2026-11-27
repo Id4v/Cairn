@@ -45,6 +45,12 @@ Un client peut avoir **un** contact principal : la personne à joindre en premie
 - Seule une personne en poste peut l'être. Passer le contact principal à « A quitté
   l'entreprise » le retire automatiquement ; le supprimer aussi.
 
+### Contacts des projets
+
+Un contact peut suivre un ou plusieurs [projets](projects.md) de son client. Le supprimer le retire
+de ces projets ; s'il quitte l'entreprise, il reste sur ses projets mais n'en est plus le contact
+principal.
+
 ### Statut plutôt que suppression
 
 Quand une personne quitte l'entreprise, on change son statut au lieu de la supprimer : elle reste
@@ -94,7 +100,8 @@ relation inverse, triée par statut (`active` avant `left`), nom, prénom ;
 **Contact principal** : colonne `client.primary_contact_id` (FK `contact`, `ON DELETE SET NULL`),
 `Client::$primaryContact`. Un seul par client par construction. `Client::setPrimaryContact()`
 refuse un contact d'un autre client ou parti (`InvalidArgumentException`), et
-`Contact::setStatus(Left)` retire le rôle s'il l'avait. Migration : `migrations/Version20261126214038.php`.
+`Contact::setStatus(Left)` retire le rôle s'il l'avait, sur le client comme sur ses projets
+(`Contact::$projects`, côté inverse de `Project::$contacts`). Migration : `migrations/Version20261126214038.php`.
 
 **`App\Entity\ContactPhone`** (table `contact_phone`)
 

@@ -19,7 +19,8 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 /**
  * A contact of a client, with any number of phone numbers (rows added in the page by the
  * `form-collection` Stimulus controller; a row left without a number is ignored).
- * The unmapped `primary` checkbox is applied to the client by ContactController.
+ * The unmapped `primary` checkbox is applied to the client by ContactController, or to the project
+ * by ProjectContactController (which changes its label and help).
  *
  * @extends AbstractType<Contact>
  */
@@ -43,8 +44,8 @@ final class ContactType extends AbstractType
                 'help' => 'Garde les personnes parties plutôt que de les supprimer : leur historique reste lisible.',
             ])
             ->add('primary', CheckboxType::class, [
-                'label' => 'Contact principal',
-                'help' => 'La personne à joindre en premier chez ce client. Il n’y en a qu’une : cocher ici remplace l’actuelle.',
+                'label' => $options['primary_label'],
+                'help' => $options['primary_help'],
                 'mapped' => false,
                 'required' => false,
                 'data' => $options['primary'],
@@ -69,7 +70,14 @@ final class ContactType extends AbstractType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => Contact::class, 'primary' => false]);
+        $resolver->setDefaults([
+            'data_class' => Contact::class,
+            'primary' => false,
+            'primary_label' => 'Contact principal',
+            'primary_help' => 'La personne à joindre en premier chez ce client. Il n’y en a qu’une : cocher ici remplace l’actuelle.',
+        ]);
         $resolver->setAllowedTypes('primary', 'bool');
+        $resolver->setAllowedTypes('primary_label', 'string');
+        $resolver->setAllowedTypes('primary_help', 'string');
     }
 }

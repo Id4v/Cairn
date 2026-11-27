@@ -6,8 +6,11 @@ use App\Client\ClientFilter;
 use App\Entity\Client;
 use App\Form\ClientType;
 use App\Form\NewClientType;
+use App\Form\NewProjectType;
+use App\Project\NewProject;
 use App\Repository\ClientActivityRepository;
 use App\Repository\ClientRepository;
+use App\Repository\ProjectRepository;
 use App\Security\Voter\ClientVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -23,7 +26,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Serializer\Normalizer\BackedEnumNormalizer;
 
 /**
- * Client management, open to every logged-in user; only deletion is reserved to admins (ClientVoter).
+ * Client management, open to every logged-in user; only deletion is reserved to admins (ClientVoter),
+ * and refused while the client has projects.
  * History and audit columns are handled by App\Doctrine\ClientAuditListener on flush.
  */
 #[Route('/clients', name: 'client_')]
@@ -68,11 +72,16 @@ final class ClientController extends AbstractController
     }
 
     #[Route('/{id}', name: 'show', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function show(Client $client, ClientActivityRepository $activities): Response
+    public function show(Client $client, ClientActivityRepository $activities, ProjectRepository $projects): Response
     {
         return $this->render('client/show.html.twig', [
             'client' => $client,
             'activities' => $activities->findTimeline($client),
+            'projects' => $projects->findByClient($client),
+            'new_project_form' => $this->createForm(NewProjectType::class, new NewProject($client), [
+                'action' => $this->generateUrl('project_new', ['client' => $client->getId()]),
+                'fixed_client' => true,
+            ]),
         ]);
     }
 
@@ -119,6 +128,13 @@ final class ClientController extends AbstractController
     #[IsCsrfTokenValid(new Expression('"client-delete-" ~ args["client"].getId()'))]
     public function delete(Client $client): Response
     {
+        // The database refuses it too (project.client_id has no ON DELETE action)
+        if (!$client->getProjects()->isEmpty()) {
+            $this->addFlash('warning', \sprintf('Le client « %s » a des projets : il ne peut pas être supprimé. Archive-le plutôt.', $client->getName()));
+
+            return $this->redirectToRoute('client_show', ['id' => $client->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         $name = $client->getName();
         $this->entityManager->remove($client);
         $this->entityManager->flush();

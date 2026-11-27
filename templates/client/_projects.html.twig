@@ -1,0 +1,37 @@
+{#
+ # Projects section of the client page: current projects first, then archived ones (see docs/projects.md).
+ # The "Ajouter un projet" button opens project/_new_dialog.html.twig, included by the page.
+ # Usage: {{ include('client/_projects.html.twig', {client: client, projects: projects}) }}
+ #}
+{% set focus_ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' %}
+{% set transition = 'transition-colors duration-150 motion-reduce:transition-none' %}
+
+<section id="projets" aria-labelledby="client-projects-title" class="scroll-mt-6 rounded-card border border-line bg-surface p-5">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="client-projects-title" class="text-lg font-semibold">
+            Projets
+            {%- if projects is not empty %} <span class="text-sm font-normal text-ink-muted">({{ projects|length }})</span>{% endif %}
+        </h2>
+        <button type="button" commandfor="new-project-dialog" command="show-modal"
+                class="inline-flex h-8 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface px-3 text-sm font-semibold text-ink hover:bg-tint {{ transition }} {{ focus_ring }}">
+            {{ ux_icon('lucide:folder-plus', {class: 'size-4', 'aria-hidden': 'true'}) }}
+            Ajouter un projet
+        </button>
+    </div>
+
+    {% if projects is empty %}
+        <p class="text-sm text-ink-muted" data-test="client-projects-empty">
+            Aucun projet pour l’instant. Ajoute-en un dès qu’une piste se dessine, même en discussion.
+        </p>
+    {% else %}
+        <ul class="flex flex-col" data-test="client-projects">
+            {% for project in projects %}
+                <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line py-2.5 first:border-t-0 first:pt-0 last:pb-0" data-test="client-project-row" data-name="{{ project.name }}">
+                    <a href="{{ path('project_show', {id: project.id}) }}"
+                       class="min-w-0 rounded-control font-semibold break-words underline-offset-4 hover:text-primary-ink hover:underline {{ project.archived ? 'text-ink-muted' : 'text-ink' }} {{ focus_ring }}">{{ project.name }}</a>
+                    {{ include('project/_badges.html.twig', {project: project}) }}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</section>

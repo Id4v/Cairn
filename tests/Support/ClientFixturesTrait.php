@@ -5,6 +5,7 @@ namespace App\Tests\Support;
 use App\Entity\Client;
 use App\Entity\ClientActivity;
 use App\Entity\ClientStatus;
+use App\Entity\Project;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -15,7 +16,9 @@ trait ClientFixturesTrait
     protected static function removeAllClients(): void
     {
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        // DQL bulk delete: the history goes with its client (ON DELETE CASCADE)
+        // DQL bulk delete: the history goes with its client or project (ON DELETE CASCADE). Projects
+        // first: a client with projects cannot be deleted.
+        $em->createQuery('DELETE FROM '.Project::class)->execute();
         $em->createQuery('DELETE FROM '.Client::class)->execute();
         $em->clear();
     }

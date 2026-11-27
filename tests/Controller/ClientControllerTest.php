@@ -7,6 +7,7 @@ use App\Entity\ClientActivityType;
 use App\Entity\ClientStatus;
 use App\Entity\User;
 use App\Tests\Support\ClientFixturesTrait;
+use App\Tests\Support\ProjectFixturesTrait;
 use App\Tests\Support\UserFixturesTrait;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -15,6 +16,7 @@ use Symfony\Component\DomCrawler\Crawler;
 final class ClientControllerTest extends WebTestCase
 {
     use ClientFixturesTrait;
+    use ProjectFixturesTrait;
     use UserFixturesTrait;
 
     private KernelBrowser $browser;
@@ -227,6 +229,50 @@ final class ClientControllerTest extends WebTestCase
         $this->browser->followRedirect();
         self::assertSelectorTextContains('[data-flash-type="success"]', 'Client « Acme » supprimé, avec son historique.');
         self::assertNull(self::reloadClient($client));
+    }
+
+    public function testClientWithProjectsCannotBeDeleted(): void
+    {
+        $client = self::persistClient('Acme');
+        $admin = self::createActiveUser('admin@example.com', admin: true);
+        $this->browser->loginUser($admin);
+        // Token taken while the deletion is still possible, as from a page left open
+        $token = $this->browser->request('GET', '/clients/'.$client->getId())
+            ->filter('form[action$="/supprimer"] input[name="_token"]')->attr('value');
+        self::persistProject(self::reloadClient($client) ?? $client, 'Refonte');
+
+        $this->browser->request('GET', '/clients/'.$client->getId());
+        self::assertSelectorTextContains('[data-test="client-delete-blocked"]', 'a 1 projet : il ne peut pas être supprimé');
+        self::assertSelectorNotExists('form[action$="/supprimer"]', 'No way to confirm the deletion.');
+
+        $this->browser->request('POST', '/clients/'.$client->getId().'/supprimer', ['_token' => $token]);
+        self::assertResponseRedirects('/clients/'.$client->getId());
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('[data-flash-type="warning"]', 'a des projets : il ne peut pas être supprimé. Archive-le plutôt.');
+        self::assertNotNull(self::reloadClient($client));
+    }
+
+    public function testClientPageListsItsProjectsAndCreatesOne(): void
+    {
+        $client = self::persistClient('Acme');
+        self::persistProject($client, 'Ancien projet', archived: true);
+        self::persistProject($client, 'Zèbre');
+        self::persistProject(self::persistClient('Autre'), 'Pas le sien');
+        $this->browser->loginUser($this->member);
+
+        $crawler = $this->browser->request('GET', '/clients/'.$client->getId());
+        self::assertSame(['Zèbre', 'Ancien projet'], $crawler->filter('[data-test="client-project-row"]')->each(static fn (Crawler $row): string => (string) $row->attr('data-name')), 'Archived projects last.');
+        self::assertSelectorNotExists('#new_project_client', 'The client is not asked on its own page.');
+
+        $this->browser->submitForm('Créer le projet', ['new_project[name]' => 'Refonte', 'new_project[status]' => 'in_progress']);
+
+        self::assertResponseRedirects();
+        $crawler = $this->browser->followRedirect();
+        self::assertSelectorTextSame('h1', 'Refonte');
+        self::assertSelectorTextSame('[data-test="project-client"]', 'Acme');
+        self::assertSelectorTextContains('[data-test="project-status"]', 'En cours');
+        $this->browser->request('GET', '/clients/'.$client->getId());
+        self::assertSelectorTextContains('[data-test="client-activity-item"][data-type="project_created"]', 'Refonte');
     }
 
     public function testUnknownClientIsNotFound(): void

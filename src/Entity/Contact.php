@@ -50,12 +50,21 @@ class Contact
     #[Assert\Valid]
     private Collection $phones;
 
+    /**
+     * Projects of the client this contact is involved in.
+     *
+     * @var Collection<int, Project>
+     */
+    #[ORM\ManyToMany(targetEntity: Project::class, mappedBy: 'contacts')]
+    private Collection $projects;
+
     public function __construct(
         #[ORM\ManyToOne(inversedBy: 'contacts')]
         #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
         private Client $client,
     ) {
         $this->phones = new ArrayCollection();
+        $this->projects = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -130,13 +139,21 @@ class Contact
     }
 
     /**
-     * A contact who leaves the company stops being the primary contact of their client.
+     * A contact who leaves the company stops being the primary contact of their client and of
+     * their projects (they stay on the projects, for the record).
      */
     public function setStatus(ContactStatus $status): static
     {
         $this->status = $status;
-        if ($status === ContactStatus::Left && $this->client->isPrimaryContact($this)) {
-            $this->client->setPrimaryContact(null);
+        if ($status === ContactStatus::Left) {
+            if ($this->client->isPrimaryContact($this)) {
+                $this->client->setPrimaryContact(null);
+            }
+            foreach ($this->projects as $project) {
+                if ($project->isPrimaryContact($this)) {
+                    $project->setPrimaryContact(null);
+                }
+            }
         }
 
         return $this;
@@ -145,6 +162,14 @@ class Contact
     public function hasLeft(): bool
     {
         return $this->status === ContactStatus::Left;
+    }
+
+    /**
+     * @return Collection<int, Project>
+     */
+    public function getProjects(): Collection
+    {
+        return $this->projects;
     }
 
     /**

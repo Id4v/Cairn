@@ -76,8 +76,8 @@ final class HomeControllerTest extends WebTestCase
 
         // Labels stay in the DOM when collapsed (screen-reader only), so every link keeps a name
         $links = $crawler->filter('nav[aria-label="Navigation principale"] a');
-        self::assertSame(['Accueil', 'Clients'], $links->each(static fn ($link): string => trim($link->text())));
-        self::assertCount(2, $links->filter('svg'));
+        self::assertSame(['Accueil', 'Clients', 'Projets'], $links->each(static fn ($link): string => trim($link->text())));
+        self::assertCount(3, $links->filter('svg'));
         self::assertStringContainsString("localStorage.getItem('cairn-sidebar')", $crawler->filter('head script')->text());
     }
 

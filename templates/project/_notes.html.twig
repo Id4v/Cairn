@@ -1,0 +1,88 @@
+{#
+ # Notes section of the project page: the form adding a note, then the notes, most recent first
+ # (see docs/projects.md).
+ # Usage: {{ include('project/_notes.html.twig', {project: project, note_form: form}) }}
+ #}
+{% set focus_ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' %}
+{% set transition = 'transition-colors duration-150 motion-reduce:transition-none' %}
+{% set icon_button = 'inline-flex size-8 cursor-pointer items-center justify-center rounded-control ' ~ transition ~ ' ' ~ focus_ring %}
+
+<section id="notes" aria-labelledby="project-notes-title" class="scroll-mt-6 rounded-card border border-line bg-surface p-5">
+    <h2 id="project-notes-title" class="mb-4 text-lg font-semibold">
+        Notes
+        {%- if project.notes is not empty %} <span class="text-sm font-normal text-ink-muted">({{ project.notes|length }})</span>{% endif %}
+    </h2>
+
+    {{ form_start(note_form, {attr: {class: 'flex flex-col gap-3', novalidate: 'novalidate', 'data-test': 'project-note-form'}}) }}
+        {{ form_row(note_form.content) }}
+        <div class="flex justify-end">
+            <button type="submit"
+                    class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-semibold text-ink hover:bg-tint {{ transition }} {{ focus_ring }}">
+                {{ ux_icon('lucide:notebook-pen', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                Ajouter la note
+            </button>
+        </div>
+    {{ form_end(note_form) }}
+
+    {% if project.notes is empty %}
+        <p class="mt-4 border-t border-line pt-4 text-sm text-ink-muted" data-test="project-notes-empty">
+            Aucune note pour l’instant. Note ici les échanges, les décisions et ce qui reste à faire.
+        </p>
+    {% else %}
+        <ol class="mt-4 flex flex-col border-t border-line" data-test="project-notes">
+            {% for note in project.notes %}
+                {# Names the note in action labels: two notes of the same minute must stay distinguishable #}
+                {% set first_line = (note.content|split('\n')|first)|trim %}
+                {% set excerpt = first_line|length > 40 ? first_line|slice(0, 40)|trim ~ '…' : first_line %}
+                <li class="flex gap-3 border-t border-line py-4 first:border-t-0 last:pb-0" data-test="project-note">
+                    <article class="min-w-0 flex-1" aria-labelledby="note-{{ note.id }}-meta">
+                        <p id="note-{{ note.id }}-meta" class="text-xs text-ink-muted">
+                            <span class="font-semibold text-ink">{{ note.createdBy ? note.createdBy.email : 'Auteur inconnu' }}</span>
+                            · <time datetime="{{ note.createdAt|date('c') }}">{{ note.createdAt|date('d/m/Y à H:i') }}</time>
+                        </p>
+                        <div class="mt-1.5 text-sm break-words whitespace-pre-line" data-test="project-note-content">{{ note.content }}</div>
+                        {% if note.edited %}
+                            <p class="mt-1.5 text-xs text-ink-muted" data-test="project-note-edited">
+                                Modifiée le <time datetime="{{ note.updatedAt|date('c') }}">{{ note.updatedAt|date('d/m/Y à H:i') }}</time>
+                                {%- if note.updatedBy %} par {{ note.updatedBy.email }}{% endif %}
+                            </p>
+                        {% endif %}
+                    </article>
+                    <div class="flex shrink-0 items-start gap-1">
+                        <a href="{{ path('project_note_edit', {projectId: project.id, id: note.id}) }}"
+                           aria-label="Modifier la note « {{ excerpt }} »" title="Modifier la note"
+                           class="{{ icon_button }} text-ink-muted hover:bg-tint hover:text-ink">
+                            {{ ux_icon('lucide:pencil', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                        </a>
+                        <button type="button" commandfor="delete-note-{{ note.id }}" command="show-modal"
+                                aria-label="Supprimer la note « {{ excerpt }} »" title="Supprimer la note"
+                                class="{{ icon_button }} text-danger hover:bg-danger-soft">
+                            {{ ux_icon('lucide:trash-2', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                        </button>
+                    </div>
+
+                    {% embed '_dialog.html.twig' with {id: 'delete-note-' ~ note.id, title: 'Supprimer la note', described_by: 'delete-note-' ~ note.id ~ '-description'} %}
+                        {% block dialog_body %}
+                            <p id="delete-note-{{ note.id }}-description" class="text-sm">
+                                La note « {{ excerpt }} » du {{ note.createdAt|date('d/m/Y à H:i') }} sera supprimée définitivement.
+                                L’historique du projet garde seulement la trace de la suppression.
+                            </p>
+                            <form method="post" action="{{ path('project_note_delete', {projectId: project.id, id: note.id}) }}" class="mt-6 flex flex-wrap justify-end gap-3">
+                                <input type="hidden" name="_token" value="{{ csrf_token('project-note-delete-' ~ note.id) }}">
+                                <button type="button" commandfor="delete-note-{{ note.id }}" command="close"
+                                        class="inline-flex h-9 cursor-pointer items-center rounded-control px-3 text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+                                    Annuler
+                                </button>
+                                <button type="submit"
+                                        class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-semibold text-danger hover:bg-danger-soft {{ transition }} {{ focus_ring }}">
+                                    {{ ux_icon('lucide:trash-2', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                                    Supprimer la note
+                                </button>
+                            </form>
+                        {% endblock %}
+                    {% endembed %}
+                </li>
+            {% endfor %}
+        </ol>
+    {% endif %}
+</section>

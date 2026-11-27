@@ -152,6 +152,95 @@ const scenarios = (fixtures) => [
         },
     },
     {
+        name: 'Fiche client (suppression impossible, projets)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/clients/${fixtures.clientId}`);
+            await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
+            await page.locator('[data-test="client-delete-blocked"]').waitFor();
+        },
+    },
+    {
+        name: 'Fiche client (modale création projet)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/clients/${fixtures.clientId}`);
+            await page.getByRole('button', { name: 'Ajouter un projet' }).click();
+            await page.getByRole('dialog', { name: 'Ajouter un projet' }).waitFor();
+        },
+    },
+    { name: 'Projets', admin: true, run: (page) => page.goto(`${BASE_URL}/projets?archived=1`) },
+    { name: 'Projets (aucun résultat)', admin: true, run: (page) => page.goto(`${BASE_URL}/projets?q=introuvable`) },
+    {
+        name: 'Projets (modale création, erreur)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/projets`);
+            await page.getByRole('button', { name: 'Ajouter un projet' }).first().click();
+            const dialog = page.getByRole('dialog', { name: 'Ajouter un projet' });
+            await dialog.getByRole('button', { name: 'Créer le projet' }).click();
+            await page.locator('#new_project_name_errors').waitFor();
+        },
+    },
+    { name: 'Fiche projet', admin: true, run: (page) => page.goto(`${BASE_URL}/projets/${fixtures.projectId}`) },
+    {
+        name: 'Fiche projet (archivé, vide)',
+        admin: true,
+        run: (page) => page.goto(`${BASE_URL}/projets/${fixtures.archivedProjectId}`),
+    },
+    {
+        name: 'Fiche projet (note vide, erreur)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/projets/${fixtures.projectId}`);
+            await page.getByRole('button', { name: 'Ajouter la note' }).click();
+            await page.locator('#project_note_content_errors').waitFor();
+        },
+    },
+    {
+        name: 'Fiche projet (modale suppression)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/projets/${fixtures.projectId}`);
+            await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
+            await page.getByRole('dialog').waitFor();
+        },
+    },
+    {
+        name: 'Fiche projet (modale suppression note)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/projets/${fixtures.projectId}`);
+            await page.getByRole('button', { name: /^Supprimer la note «/ }).first().click();
+            await page.getByRole('dialog').waitFor();
+        },
+    },
+    {
+        name: 'Modification projet (erreur)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/projets/${fixtures.projectId}/modifier`);
+            await page.getByLabel('Nom').fill('');
+            await page.getByRole('button', { name: 'Enregistrer' }).click();
+            await page.locator('#project_name_errors').waitFor();
+        },
+    },
+    {
+        name: 'Nouveau contact depuis un projet',
+        admin: true,
+        run: (page) => page.goto(`${BASE_URL}/projets/${fixtures.projectId}/contacts/nouveau`),
+    },
+    {
+        name: 'Modification note (erreur)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/projets/${fixtures.projectId}/notes/${fixtures.noteId}/modifier`);
+            await page.locator('#project_note_content').fill('');
+            await page.getByRole('button', { name: 'Enregistrer' }).click();
+            await page.locator('#project_note_content_errors').waitFor();
+        },
+    },
+    {
         name: 'Utilisateurs (modale suppression)',
         admin: true,
         run: async (page) => {

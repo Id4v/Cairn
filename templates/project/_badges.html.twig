@@ -1,0 +1,22 @@
+{#
+ # Status of a project: status badge (icon + text), plus an "Archivé" badge when archived.
+ # Usage: {{ include('project/_badges.html.twig', {project: project}) }}
+ #}
+{% set status_classes = {
+    discussion: 'bg-tint text-primary-ink',
+    in_progress: 'bg-success-soft text-success',
+    on_hold: 'bg-warning-soft text-warning',
+    done: 'border border-line text-ink',
+} %}
+<span class="inline-flex flex-wrap items-center gap-1.5">
+    <span class="inline-flex items-center gap-1 rounded-control px-2 py-0.5 text-xs font-semibold whitespace-nowrap {{ status_classes[project.status.value] }}" data-test="project-status">
+        {{- ux_icon(project.status.icon, {class: 'size-3.5', 'aria-hidden': 'true'}) }}
+        {{ project.status.label -}}
+    </span>
+    {%- if project.archived %}
+        <span class="inline-flex items-center gap-1 rounded-control border border-line px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-ink-muted" data-test="project-archived">
+            {{- ux_icon('lucide:archive', {class: 'size-3.5', 'aria-hidden': 'true'}) }}
+            Archivé
+        </span>
+    {%- endif %}
+</span>

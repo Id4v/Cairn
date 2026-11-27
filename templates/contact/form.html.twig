@@ -1,15 +1,23 @@
 {% extends 'layouts/app.html.twig' %}
 
+{#
+ # Contact form, from the client page (default) or from a project page, which passes:
+ #   back_url, back_label - where "back" and "Annuler" lead
+ #   intro                - sentence shown above the form
+ #   submit_label         - label of the submit button
+ #}
 {% block page_title %}{{ contact.id ? 'Modifier ' ~ contact.fullName : 'Ajouter un contact' }}{% endblock %}
 
 {% set focus_ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' %}
 {% set transition = 'transition-colors duration-150 motion-reduce:transition-none' %}
+{% set back_url = back_url|default(path('client_show', {id: client.id}) ~ '#contacts') %}
+{% set back_label = back_label|default(client.name) %}
 
 {% block page_header %}
-    <a href="{{ path('client_show', {id: client.id}) }}#contacts"
+    <a href="{{ back_url }}"
        class="mb-3 inline-flex items-center gap-1 rounded-control text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
         {{ ux_icon('lucide:arrow-left', {class: 'size-4', 'aria-hidden': 'true'}) }}
-        {{ client.name }}
+        {{ back_label }}
     </a>
     {{ parent() }}
 {% endblock %}
@@ -19,6 +27,7 @@
     {% set prototype_row %}{{ include('contact/_phone_row.html.twig', {phone: phones.vars.prototype}) }}{% endset %}
 
     {{ form_start(form, {attr: {class: 'flex max-w-3xl flex-col gap-6', novalidate: 'novalidate'}}) }}
+        {% if intro|default(false) %}<p class="text-sm text-ink-muted" data-test="contact-form-intro">{{ intro }}</p>{% endif %}
         {{ form_errors(form) }}
 
         <section aria-labelledby="contact-form-person" class="@container rounded-card border border-line bg-surface p-5">
@@ -54,14 +63,14 @@
         {% do phones.setRendered %}
 
         <div class="flex flex-wrap justify-end gap-3">
-            <a href="{{ path('client_show', {id: client.id}) }}#contacts"
+            <a href="{{ back_url }}"
                class="inline-flex h-9 items-center rounded-control px-3 text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
                 Annuler
             </a>
             <button type="submit"
                     class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover {{ transition }} {{ focus_ring }}">
                 {{ ux_icon('lucide:check', {class: 'size-4', 'aria-hidden': 'true'}) }}
-                {{ contact.id ? 'Enregistrer' : 'Ajouter le contact' }}
+                {{ submit_label|default(contact.id ? 'Enregistrer' : 'Ajouter le contact') }}
             </button>
         </div>
     {{ form_end(form) }}

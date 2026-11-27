@@ -1,0 +1,118 @@
+{#
+ # Contacts section of the project page: the primary contact, other people in post, then those who
+ # left; plus the form adding one of the client's contacts (see docs/projects.md).
+ # Usage: {{ include('project/_contacts.html.twig', {project: project, add_contact_form: form}) }}
+ #}
+{% set focus_ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' %}
+{% set transition = 'transition-colors duration-150 motion-reduce:transition-none' %}
+{% set link = 'rounded-control font-semibold text-primary-ink underline underline-offset-4 break-all ' ~ focus_ring %}
+{% set icon_button = 'inline-flex size-8 cursor-pointer items-center justify-center rounded-control ' ~ transition ~ ' ' ~ focus_ring %}
+{% set secondary_small = 'inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface px-3 text-sm font-semibold text-ink hover:bg-tint ' ~ transition ~ ' ' ~ focus_ring %}
+{% set candidates = add_contact_form.contact.vars.choices %}
+
+<section id="contacts" aria-labelledby="project-contacts-title" class="scroll-mt-6 rounded-card border border-line bg-surface p-5">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="project-contacts-title" class="text-lg font-semibold">
+            Contacts
+            {%- if project.contacts is not empty %} <span class="text-sm font-normal text-ink-muted">({{ project.contacts|length }})</span>{% endif %}
+        </h2>
+        <a href="{{ path('project_contact_new', {projectId: project.id}) }}"
+           class="inline-flex h-8 items-center gap-2 rounded-control border border-line-strong bg-surface px-3 text-sm font-semibold text-ink hover:bg-tint {{ transition }} {{ focus_ring }}">
+            {{ ux_icon('lucide:user-plus', {class: 'size-4', 'aria-hidden': 'true'}) }}
+            Nouveau contact
+        </a>
+    </div>
+
+    {% if project.contacts is empty and candidates is not empty %}
+        <p class="mb-4 text-sm text-ink-muted" data-test="project-contacts-empty">
+            Aucun contact sur ce projet. Choisis les personnes du client qui le suivent, ou crée un nouveau contact.
+        </p>
+    {% elseif project.contacts is not empty %}
+        <ul class="mb-4 flex flex-col" data-test="project-contacts">
+            {% for contact in project.sortedContacts %}
+                {% set is_primary = project.isPrimaryContact(contact) %}
+                <li class="flex gap-3 border-t border-line py-3 first:border-t-0 first:pt-0" data-test="project-contact-row" data-name="{{ contact.fullName }}">
+                    <div class="min-w-0 flex-1">
+                        <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span class="font-semibold {{ contact.left ? 'text-ink-muted' }}">{{ contact.fullName }}</span>
+                            {% if is_primary %}
+                                <span class="inline-flex items-center gap-1 rounded-control bg-tint px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-primary-ink" data-test="project-contact-primary">
+                                    {{- ux_icon('lucide:star', {class: 'size-3.5', 'aria-hidden': 'true'}) }}
+                                    Contact principal
+                                </span>
+                            {% endif %}
+                            {% if contact.left %}
+                                <span class="inline-flex items-center gap-1 rounded-control border border-line px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-ink-muted" data-test="project-contact-left">
+                                    {{- ux_icon('lucide:log-out', {class: 'size-3.5', 'aria-hidden': 'true'}) }}
+                                    {{ contact.status.label -}}
+                                </span>
+                            {% endif %}
+                        </p>
+                        {% if contact.jobTitle %}<p class="text-sm text-ink-muted">{{ contact.jobTitle }}</p>{% endif %}
+                        {% if contact.email or contact.phones is not empty %}
+                            <ul class="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                                {% if contact.email %}
+                                    <li class="inline-flex min-w-0 items-center gap-1.5">
+                                        {{- ux_icon('lucide:mail', {class: 'size-4 shrink-0 text-ink-muted', 'aria-hidden': 'true'}) -}}
+                                        <a href="mailto:{{ contact.email }}" class="{{ link }}">{{ contact.email }}</a>
+                                    </li>
+                                {% endif %}
+                                {% for phone in contact.phones %}
+                                    <li class="inline-flex items-center gap-1.5">
+                                        {{- ux_icon('lucide:phone', {class: 'size-4 shrink-0 text-ink-muted', 'aria-hidden': 'true'}) -}}
+                                        <a href="tel:{{ phone.number|replace({' ': '', '.': '', '-': '', '(': '', ')': ''}) }}" class="{{ link }}">{{ phone.number }}</a>
+                                        <span class="text-xs text-ink-muted">{{ phone.type.label }}</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </div>
+                    <div class="flex shrink-0 items-start gap-1">
+                        {% if not contact.left %}
+                            {% set primary_label = is_primary ? 'Retirer le rôle de contact principal du projet à ' ~ contact.fullName : 'Faire de ' ~ contact.fullName ~ ' le contact principal du projet' %}
+                            <form method="post" action="{{ path('project_contact_toggle_primary', {projectId: project.id, id: contact.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('project-contact-primary-' ~ project.id ~ '-' ~ contact.id) }}">
+                                <button type="submit" aria-label="{{ primary_label }}" title="{{ primary_label }}" aria-pressed="{{ is_primary ? 'true' : 'false' }}"
+                                        class="{{ icon_button }} {{ is_primary ? 'text-primary-ink hover:bg-tint' : 'text-ink-muted hover:bg-tint hover:text-ink' }}">
+                                    {{ ux_icon(is_primary ? 'lucide:star-off' : 'lucide:star', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                                </button>
+                            </form>
+                        {% endif %}
+                        <a href="{{ path('contact_edit', {clientId: project.client.id, id: contact.id}) }}"
+                           aria-label="Modifier {{ contact.fullName }} (fiche du client)" title="Modifier {{ contact.fullName }} (fiche du client)"
+                           class="{{ icon_button }} text-ink-muted hover:bg-tint hover:text-ink">
+                            {{ ux_icon('lucide:pencil', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                        </a>
+                        <form method="post" action="{{ path('project_contact_remove', {projectId: project.id, id: contact.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('project-contact-remove-' ~ project.id ~ '-' ~ contact.id) }}">
+                            <button type="submit" aria-label="Retirer {{ contact.fullName }} du projet" title="Retirer {{ contact.fullName }} du projet"
+                                    class="{{ icon_button }} text-ink-muted hover:bg-tint hover:text-ink">
+                                {{ ux_icon('lucide:user-round-x', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                            </button>
+                        </form>
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    {% if candidates is not empty %}
+        {{ form_start(add_contact_form, {attr: {class: 'flex flex-wrap items-end gap-3 border-t border-line pt-4', novalidate: 'novalidate', 'data-test': 'project-contact-add'}}) }}
+            <div class="min-w-56 flex-1">{{ form_row(add_contact_form.contact) }}</div>
+            <button type="submit" class="{{ secondary_small }}">
+                {{ ux_icon('lucide:plus', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                Ajouter au projet
+            </button>
+        {{ form_end(add_contact_form) }}
+    {% else %}
+        <p class="{{ project.contacts is not empty ? 'border-t border-line pt-4' }} text-sm text-ink-muted" data-test="project-contact-no-candidate">
+            {%- if project.client.contacts is empty -%}
+                Aucun contact sur ce projet : {{ project.client.name }} n’a pas encore de contact.
+            {%- else -%}
+                Toutes les personnes en poste chez {{ project.client.name }} sont déjà sur le projet.
+            {%- endif %}
+            <a href="{{ path('project_contact_new', {projectId: project.id}) }}" class="{{ link }}">Crée un nouveau contact</a> pour l’ajouter.
+        </p>
+        {% do add_contact_form.setRendered %}
+    {% endif %}
+</section>

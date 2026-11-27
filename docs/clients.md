@@ -24,7 +24,8 @@ coordonnées générales, des notes libres et l'historique de ce qui a changé, 
 | Adresse | Non | Adresse, complément, code postal, ville, pays (France par défaut). |
 | Notes | Non | Texte libre, 10 000 caractères max, visible par toute l'équipe. |
 
-Les personnes à contacter chez le client sont décrites dans [Contacts](contacts.md). Les
+Les personnes à contacter chez le client sont décrites dans [Contacts](contacts.md), ses projets
+dans [Projets](projects.md). Les
 identifiants légaux (SIREN, TVA) ne sont pas encore gérés.
 
 ### Parcours
@@ -35,7 +36,8 @@ identifiants légaux (SIREN, TVA) ne sont pas encore gérés.
   statut et afficher les archivés. Les filtres sont dans l'URL : une recherche se partage par lien.
 - **Ajouter** : le bouton « Ajouter un client » ouvre une fenêtre qui ne demande que le nom et le
   statut, puis mène à la fiche pour compléter le reste.
-- **Fiche** (`/clients/{id}`) : statut, coordonnées, [contacts](contacts.md), notes, historique.
+- **Fiche** (`/clients/{id}`) : statut, coordonnées, [contacts](contacts.md),
+  [projets](projects.md) (avec « Ajouter un projet »), notes, historique.
   Actions : Modifier, Archiver ou Désarchiver, Supprimer (administrateurs).
 - **Modifier** (`/clients/{id}/modifier`) : toutes les informations sauf l'archivage, qui est une
   action à part.
@@ -61,6 +63,8 @@ On archive un client avec qui on ne travaille plus ; on ne le supprime pas.
 | Supprimer définitivement | Non | Oui, après confirmation |
 
 La suppression efface aussi tous les contacts et tout l'historique du client. Elle est irréversible.
+Un client qui a des [projets](projects.md) ne peut pas être supprimé : la fenêtre de suppression
+l'explique, et il faut l'archiver.
 
 ### Historique
 
@@ -76,6 +80,7 @@ l'historique des événements, du plus récent au plus ancien :
 | Notes modifiées | — (le contenu des notes n'est pas copié dans l'historique) |
 | Client archivé / désarchivé | — |
 | Contact ajouté, modifié, supprimé, statut d'un contact modifié, contact principal modifié | Voir [Contacts](contacts.md#historique) |
+| Projet créé, archivé, désarchivé, supprimé | Nom du projet, voir [Projets](projects.md#historique) |
 
 Un enregistrement qui modifie plusieurs choses produit plusieurs événements (par exemple un
 renommage et un changement de statut). Un enregistrement sans modification n'en produit aucun.
@@ -115,6 +120,9 @@ quel que soit le chemin de code (contrôleur, commande, fixtures).
 | `created_by_id`, `updated_by_id` | FK `user`, null | `ON DELETE SET NULL` |
 | `primary_contact_id` | FK `contact`, null | `ON DELETE SET NULL`, voir [Contacts](contacts.md#contact-principal) |
 
+Les projets référencent le client sans action `ON DELETE` : la base refuse de supprimer un client
+qui en a (voir [Projets](projects.md#modèle-de-données)).
+
 **`App\Entity\ClientActivity`** (table `client_activity`), en ajout seul (`readOnly`)
 
 | Colonne | Type | Notes |
@@ -135,6 +143,7 @@ Contenu de `details` par type (documenté aussi dans `ClientActivityType`) :
 | `status_changed` | `{"from": "prospect", "to": "client"}` (valeurs de l'enum) |
 | `details_updated` | `{"fields": ["email", "phone", "website", "address"]}` (champs touchés) |
 | `contact_*` | Voir [Contacts](contacts.md#historique-1) |
+| `project_created`, `project_archived`, `project_restored`, `project_removed` | `{"project": "Refonte du site"}`, écrits par `ProjectAuditListener` |
 
 Migration : `migrations/Version20261126203947.php`.
 
@@ -180,7 +189,7 @@ dans `ClientActivityType` (avec `label()`, `icon()` et le format de `details`), 
 | `client_edit` | GET, POST | `/clients/{id}/modifier` | Modification |
 | `client_archive` | POST | `/clients/{id}/archiver` | Archivage |
 | `client_restore` | POST | `/clients/{id}/desarchiver` | Désarchivage |
-| `client_delete` | POST | `/clients/{id}/supprimer` | Suppression (admin) |
+| `client_delete` | POST | `/clients/{id}/supprimer` | Suppression (admin), refusée si le client a des projets |
 
 Les filtres sont liés par `#[MapQueryString]` au DTO `App\Client\ClientFilter`. Un statut inconnu
 dans l'URL est ignoré (`BackedEnumNormalizer::ALLOW_INVALID_VALUES`) plutôt que de renvoyer une
@@ -199,6 +208,7 @@ elle ne tient pas compte des accents (« Zebre » ne trouve pas « Zèbre »).
 | `templates/client/_badges.html.twig` | Badges statut + « Archivé » |
 | `templates/client/_activity.html.twig` | Chronologie de l'historique |
 | `templates/client/_contacts.html.twig` | Section « Contacts » (voir [Contacts](contacts.md)) |
+| `templates/client/_projects.html.twig` | Section « Projets » (voir [Projets](projects.md)) |
 
 Le thème de formulaire `templates/form/cairn_theme.html.twig` gère aussi les zones de texte et
 les listes déroulantes. Les textes suivent la [charte](DESIGN.md) (tutoiement, confirmations au
