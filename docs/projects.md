@@ -2,8 +2,8 @@
 
 [← Sommaire](README.md) · voir aussi [Clients](clients.md), [Contacts](contacts.md)
 
-Le travail mené (ou espéré) pour un client : où il en est, qui le suit chez le client, et ce que
-l'équipe en sait, note après note.
+Le travail mené (ou espéré) pour un client : où il en est, qui le suit chez le client, comment on
+le classe (tags) et ce que l'équipe en sait, note après note.
 
 ## Fonctionnel
 
@@ -15,6 +15,7 @@ l'équipe en sait, note après note.
 | Nom | Oui | 255 caractères max. Deux projets peuvent porter le même nom. |
 | Statut | Oui | Voir ci-dessous. **En discussion** par défaut. |
 | Description | Non | Texte libre, 10 000 caractères max : contexte, périmètre, objectifs. |
+| Tags | Non | Autant que nécessaire, choisis parmi les tags existants ou créés à la volée. |
 | Contacts | Non | Des contacts du client, dont un contact principal facultatif. |
 | Notes | Non | Autant que nécessaire, datées et signées. |
 
@@ -37,15 +38,33 @@ désarchive à tout moment. Archiver un client n'archive pas ses projets.
 
 ### Parcours
 
-- **Liste** (menu « Projets », `/projets`) : projets triés par nom, avec client, statut, contact
-  principal et date de dernière modification. Recherche par nom, filtres par client (ceux qui ont
-  des projets) et par statut, affichage des archivés. Les filtres sont dans l'URL.
+- **Liste** (menu « Projets », `/projets`) : projets triés par nom, avec leurs tags, client,
+  statut, contact principal et date de dernière modification. Recherche par nom du projet ou d'un
+  de ses tags, filtres par client et par tag (ceux qui ont des projets), par statut, affichage des
+  archivés. Les filtres sont dans l'URL.
 - **Ajouter** : le bouton « Ajouter un projet » ouvre une fenêtre qui demande le nom, le client et
   le statut. Depuis la fiche d'un client (section « Projets »), le client est déjà choisi.
-- **Fiche** (`/projets/{id}`) : statut, client, description, contacts, notes, historique. Actions :
-  Modifier, Archiver ou Désarchiver, Supprimer (administrateurs).
+- **Fiche** (`/projets/{id}`) : statut, client, tags, description, contacts, notes, historique.
+  Actions : Modifier, Archiver ou Désarchiver, Supprimer (administrateurs).
 - **Modifier** (`/projets/{id}/modifier`) : nom, statut, description.
 - **Fiche client** : la section « Projets » liste ses projets, en cours d'abord puis archivés.
+
+### Tags
+
+Un tag est un simple nom (« Site vitrine », « Appel d'offres », « Maintenance ») qui sert à classer
+et retrouver les projets.
+
+- **Sur la fiche du projet**, carte « Tags » : le champ propose les tags existants dès qu'on tape ;
+  on en choisit un avec les flèches et **Entrée** (ou un clic). Un nom qui n'existe pas encore est
+  proposé en « Créer le tag … » : **Entrée** le crée. L'espace fait partie du nom, et **Tab** passe
+  au champ suivant sans rien ajouter. La croix d'un tag le retire. « Enregistrer les tags »
+  enregistre le tout.
+- Les majuscules et les espaces en trop ne créent pas de doublon : « site  VITRINE » retrouve
+  « Site vitrine ». Un nom fait 50 caractères au plus.
+- **Retrouver les projets d'un tag** : cliquer un tag (en-tête de la fiche ou liste) ouvre la liste
+  filtrée sur ce tag ; la liste a aussi un filtre « Tag », et la recherche porte sur les noms de tags.
+- Un tag retiré de tous ses projets reste proposé ; il n'y a pas encore d'écran pour renommer ou
+  supprimer les tags.
 
 ### Contacts du projet
 
@@ -97,6 +116,7 @@ du plus récent au plus ancien :
 | Statut modifié | En discussion → En cours |
 | Description modifiée | — (le contenu n'est pas copié) |
 | Projet archivé / désarchivé | — |
+| Tag ajouté / retiré | Nom du tag |
 | Contact ajouté au projet / retiré du projet | Nom du contact |
 | Contact principal modifié | Nouveau contact principal, « ancien → nouveau », ou « X n'est plus contact principal » |
 | Note ajoutée / modifiée / supprimée | — (le contenu n'est pas copié) |
@@ -121,6 +141,13 @@ date de dernière modification du client.
 | `primary_contact_id` | FK `contact`, null | `ON DELETE SET NULL` |
 | `created_at`, `updated_at`, `created_by_id`, `updated_by_id` | | Remplis par le listener ; FK `user` en `SET NULL` |
 
+**`App\Entity\Tag`** (table `tag`) : `name` (varchar(50), nettoyé : espaces en trop retirés) et
+`normalized_name` (en minuscules, contrainte unique `UNIQ_TAG_NORMALIZED_NAME`) : deux tags ne
+peuvent pas ne différer que par la casse ou les espaces. `Tag::clean()` et `Tag::normalize()`
+portent ces règles. **`project_tag`** : table de jointure (`Project::$tags`, `cascade: ['persist']`
+pour enregistrer les tags créés à la volée), `ON DELETE CASCADE` des deux côtés.
+`Project::addTag()` ignore un tag de même nom déjà présent.
+
 **`project_contact`** : table de jointure (`Project::$contacts`, côté propriétaire ; inverse
 `Contact::$projects`), `ON DELETE CASCADE` des deux côtés.
 
@@ -143,7 +170,34 @@ La création passe par le DTO `App\Project\NewProject` (formulaire `NewProjectTy
 ne peut pas exister sans client, il est construit une fois le formulaire valide.
 
 Migrations : `migrations/Version20261127200559.php` (projets, contacts, historique),
-`migrations/Version20261127201614.php` (notes).
+`migrations/Version20261127201614.php` (notes), `migrations/Version20261127203924.php` (tags).
+
+### Champ de tags (Symfony UX Autocomplete)
+
+`App\Form\TagsType` (parent `ChoiceType`, `multiple`, `autocomplete: true`) s'appuie sur
+[Symfony UX Autocomplete](https://ux.symfony.com/autocomplete) (Tom Select) :
+
+- **Choix** : les noms des tags existants, chargés dans la page (pas d'URL distante : la liste
+  reste courte). Un chargeur de choix maison accepte n'importe quel nom soumis, et un transformer
+  de modèle convertit les noms en `Tag` : existant d'abord (via `TagRepository::findByNames()`, par
+  nom normalisé), nouveau sinon. Un nom de plus de 50 caractères donne une erreur de formulaire.
+- **Options Tom Select** : `create: true` (Entrée crée), `selectOnTab: false` (Tab garde son rôle),
+  `createOnBlur: false`, `persist: false`, et `refreshThrottle: 0` : avec le délai par défaut de
+  300 ms, Entrée tapé juste après un mot validait la suggestion surlignée pour les lettres
+  précédentes.
+- **`assets/controllers/tag_field_controller.js`** (Stimulus, placé avant le contrôleur
+  d'autocomplete sur le `<select>`) : ajoute `role="option"` à l'entrée « Créer le tag … » (sinon
+  `aria-selected` y est invalide pour axe-core), nomme la croix « Retirer ce tag », et **rend le
+  focus au champ** après la création d'un tag : la nouvelle `<option>` fait reconstruire Tom Select
+  par UX Autocomplete (`resetTomSelect`), ce qui laissait le focus sur `<body>`.
+- Le `<select>` d'origine, masqué par Tom Select, garde un nom (`aria-label`), le `<label>` visible
+  pointant sur le champ de saisie de Tom Select.
+- Styles : `tom-select.default.css` (importé par `assets/controllers.json`) pour la structure, et
+  les règles `.ts-*` de `assets/styles/app.css` pour les couleurs, avec les tokens (deux thèmes).
+
+`ProjectTagsType` (le seul champ `tags`) est rendu sur la fiche par
+`templates/project/_tags_form.html.twig` et posté vers `project_tags` ; les tags ne sont pas dans
+le formulaire « Modifier ».
 
 ### Audit : `App\Doctrine\ProjectAuditListener`
 
@@ -155,12 +209,13 @@ Listener `onFlush`, à côté de `ClientAuditListener` :
 3. `Project` modifié : `renamed`, `status_changed`, `description_updated`,
    `primary_contact_changed`, `archived`/`restored` (et `project_archived`/`project_restored` côté
    client).
-4. Contacts retirés : `contact_removed`. Les ajouts passent avant les changements de champs et les
+4. Tags ajoutés ou retirés (collection `tags`) : `tag_added`, `tag_removed`.
+5. Contacts retirés : `contact_removed`. Les ajouts passent avant les changements de champs et les
    retraits après, pour lire « ajouté, puis contact principal » et « n'est plus contact principal,
    puis retiré ».
-5. `ProjectNote` insérée, modifiée (`content`) ou supprimée : audit de la note et `note_added`,
+6. `ProjectNote` insérée, modifiée (`content`) ou supprimée : audit de la note et `note_added`,
    `note_updated`, `note_removed`.
-6. `Project` supprimé : `project_removed` côté client.
+7. `Project` supprimé : `project_removed` côté client.
 
 Tout événement fait avancer `updatedAt/By` du projet (sauf à sa création). Pour la suppression
 d'un contact, `ContactController` retire d'abord le contact de ses projets, pour que leur
@@ -180,12 +235,13 @@ fenêtre de suppression de la fiche client l'explique au lieu de proposer la sup
 
 | Route | Méthode | URL | Rôle |
 |---|---|---|---|
-| `project_index` | GET | `/projets` | Liste et filtres (`?q=`, `?status=`, `?client=`, `?archived=1`) |
+| `project_index` | GET | `/projets` | Liste et filtres (`?q=`, `?status=`, `?client=`, `?tag=`, `?archived=1`) |
 | `project_new` | GET, POST | `/projets/nouveau` (`?client={id}` depuis une fiche client) | Fenêtre de création ouverte ; création |
 | `project_show` | GET | `/projets/{id}` | Fiche |
 | `project_edit` | GET, POST | `/projets/{id}/modifier` | Modification |
 | `project_archive`, `project_restore` | POST | `/projets/{id}/archiver`, `/desarchiver` | Archivage |
 | `project_delete` | POST | `/projets/{id}/supprimer` | Suppression (admin) |
+| `project_tags` | POST | `/projets/{id}/tags` | Enregistre les tags ; en cas d'erreur, la fiche est réaffichée (422) |
 | `project_note_new` | POST | `/projets/{id}/notes` | Ajout d'une note ; en cas d'erreur, la fiche est réaffichée (422) |
 | `project_note_edit` | GET, POST | `/projets/{projectId}/notes/{id}/modifier` | Modification d'une note |
 | `project_note_delete` | POST | `/projets/{projectId}/notes/{id}/supprimer` | Suppression d'une note |
@@ -206,12 +262,14 @@ projet donne une 404.
 | `src/Form/ProjectType.php` | Modification : nom, statut, description |
 | `src/Form/AddProjectContactType.php` | Choix d'un contact en poste du client, absent du projet |
 | `src/Form/ProjectNoteType.php` | Contenu d'une note |
+| `src/Form/TagsType.php`, `ProjectTagsType.php` | Champ de tags à suggestions, formulaire des tags de la fiche |
 | `src/Form/ContactType.php` | Réutilisé, avec les options `primary_label` et `primary_help` |
 | `templates/project/index.html.twig` | Liste, filtres, états vides |
 | `templates/project/_new_dialog.html.twig` | Fenêtre de création (liste et fiche client) |
 | `templates/project/show.html.twig` | Fiche, actions, fenêtre de suppression |
 | `templates/project/_contacts.html.twig`, `_notes.html.twig` | Sections de la fiche |
 | `templates/project/_badges.html.twig`, `_activity.html.twig` | Badges statut/archivé, historique |
+| `templates/project/_tags.html.twig`, `_tags_form.html.twig` | Tags en liens vers la liste filtrée, carte « Tags » de la fiche |
 | `templates/project/edit.html.twig`, `note_edit.html.twig` | Modification du projet, d'une note |
 | `templates/client/_projects.html.twig` | Section « Projets » de la fiche client |
 | `templates/contact/form.html.twig` | Formulaire de contact, avec `back_url`, `back_label`, `intro`, `submit_label` pour le parcours projet |
@@ -224,19 +282,21 @@ d'écran.
 
 | Test | Couvre |
 |---|---|
-| `tests/Entity/ProjectTest.php` | Valeurs par défaut, archivage, règles des contacts et du contact principal, tri |
+| `tests/Entity/ProjectTest.php` | Valeurs par défaut, archivage, règles des contacts et du contact principal, tri, noms de tags |
 | `tests/Doctrine/ProjectAuditListenerTest.php` | Audit, chaque événement, ordre des événements de contact, historique du client, suppression, refus SQL de supprimer un client avec projets |
-| `tests/Controller/ProjectControllerTest.php` | Liste et filtres, création (liste et fiche client), erreurs, modification, archivage, CSRF, droits de suppression |
+| `tests/Controller/ProjectControllerTest.php` | Liste et filtres (dont tag et recherche par tag), création (liste et fiche client), erreurs, modification, tags (existants, créés, doublons, trop longs), archivage, CSRF, droits de suppression |
 | `tests/Controller/ProjectContactControllerTest.php` | Contacts proposés, contact d'un autre client refusé, création depuis le projet, contact principal, retrait, 404, suppression d'un contact |
 | `tests/Controller/ProjectNoteControllerTest.php` | Ajout, erreur, modification signée, suppression, note d'un autre projet (404), cascade |
 | `tests/Controller/ClientControllerTest.php` | Section « Projets » de la fiche client, suppression refusée |
-| `tests/a11y/run.mjs` | Liste, fiche (pleine et vide), fenêtres, erreurs, formulaires contact et note |
+| `tests/a11y/run.mjs` | Liste (dont filtre par tag), fiche (pleine et vide), suggestions et création de tag, fenêtres, erreurs, formulaires contact et note |
 
 Helpers : `tests/Support/ProjectFixturesTrait.php` (`persistProject()`, `persistContact()`,
 `projectActivitiesOf()`…). `ClientFixturesTrait::removeAllClients()` supprime d'abord les projets.
 
 ### Évolutions possibles
 
+- Écran de gestion des tags (renommer, fusionner, supprimer les tags inutilisés).
+- Filtrer sur plusieurs tags à la fois.
 - Dates du projet (signature, échéance) et montant du devis.
 - Tableau de bord par statut (projets en attente depuis longtemps).
 - Mise en forme des notes (Markdown) et pièces jointes.

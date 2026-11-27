@@ -5,10 +5,12 @@ namespace App\Tests\Controller;
 use App\Entity\Project;
 use App\Entity\ProjectActivityType;
 use App\Entity\ProjectStatus;
+use App\Entity\Tag;
 use App\Entity\User;
 use App\Tests\Support\ClientFixturesTrait;
 use App\Tests\Support\ProjectFixturesTrait;
 use App\Tests\Support\UserFixturesTrait;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -160,6 +162,81 @@ final class ProjectControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-type="renamed"]', '« Refonte » devient « Refonte du site »');
         self::assertSelectorTextContains('[data-type="status_changed"]', 'En discussion → En attente');
         self::assertSelectorExists('[data-type="description_updated"]');
+    }
+
+    public function testTagsAreChosenOrCreatedOnTheFlyOnTheProjectPage(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->persist(new Tag('Site vitrine'));
+        $em->flush();
+        $project = self::persistProject(self::persistClient('Acme'), 'Refonte');
+        $this->browser->loginUser($this->member);
+        $crawler = $this->browser->request('GET', '/projets/'.$project->getId().'/modifier');
+        self::assertSelectorNotExists('#project_tags', 'Tags are edited on the project page, not in the edit form.');
+
+        $crawler = $this->browser->request('GET', '/projets/'.$project->getId());
+        self::assertSame(['Site vitrine'], $crawler->filter('#project_tags_tags option')->each(static fn (Crawler $option): string => $option->text()));
+        self::assertSelectorExists('#project_tags_tags[multiple][data-controller="tag-field symfony--ux-autocomplete--autocomplete"]');
+        self::assertSelectorNotExists('[data-test="project-tag"]');
+
+        // As Tom Select submits them: an existing tag (other case), a new one with spaces, a duplicate
+        $values = $crawler->selectButton('Enregistrer les tags')->form()->getPhpValues();
+        $values['project_tags']['tags'] = ['site VITRINE', '  Appel   d’offres ', 'appel d’offres'];
+        $this->browser->request('POST', '/projets/'.$project->getId().'/tags', $values);
+
+        self::assertResponseRedirects('/projets/'.$project->getId().'#tags');
+        $crawler = $this->browser->followRedirect();
+        self::assertSelectorTextContains('[data-flash-type="success"]', 'Tags enregistrés.');
+        self::assertSame(['Appel d’offres', 'Site vitrine'], $crawler->filter('[data-test="project-tag"]')->each(static fn (Crawler $tag): string => $tag->text()));
+        self::assertSame(['Appel d’offres', 'Site vitrine'], $crawler->filter('#project_tags_tags option[selected]')->each(static fn (Crawler $option): string => $option->text()));
+        self::assertCount(2, $em->getRepository(Tag::class)->findAll(), 'The existing tag is reused, the new one created once.');
+        self::assertSelectorTextContains('[data-type="tag_added"]', 'Appel d’offres');
+
+        $values['project_tags']['tags'] = ['Site vitrine'];
+        $this->browser->request('POST', '/projets/'.$project->getId().'/tags', $values);
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('[data-type="tag_removed"]', 'Appel d’offres');
+        self::assertCount(2, $em->getRepository(Tag::class)->findAll(), 'An unused tag stays available.');
+    }
+
+    public function testTooLongTagIsRefused(): void
+    {
+        $project = self::persistProject(self::persistClient('Acme'), 'Refonte');
+        $this->browser->loginUser($this->member);
+        $crawler = $this->browser->request('GET', '/projets/'.$project->getId());
+
+        $values = $crawler->selectButton('Enregistrer les tags')->form()->getPhpValues();
+        $values['project_tags']['tags'] = [str_repeat('a', 51)];
+        $this->browser->request('POST', '/projets/'.$project->getId().'/tags', $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextSame('h1', 'Refonte');
+        self::assertSelectorTextContains('#project_tags_tags_errors', 'est trop long : 50 caractères au plus.');
+        self::assertCount(0, self::reloadProject($project)?->getTags() ?? []);
+    }
+
+    public function testFilterAndSearchByTag(): void
+    {
+        $client = self::persistClient('Acme');
+        $web = new Tag('Site web');
+        $audit = new Tag('Audit');
+        self::persistProject($client, 'Refonte')->addTag($web)->addTag($audit);
+        self::persistProject($client, 'Boutique')->addTag($web);
+        self::persistProject($client, 'Conseil');
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->browser->loginUser($this->member);
+
+        $crawler = $this->browser->request('GET', '/projets');
+        self::assertSame(['Audit', 'Site web'], $crawler->filter('#filter-tag option[value!=""]')->each(static fn (Crawler $option): string => $option->text()));
+        self::assertSame(['Audit', 'Site web'], $crawler->filter('[data-test="project-row"][data-name="Refonte"] [data-test="project-tag"]')->each(static fn (Crawler $tag): string => $tag->text()));
+
+        $crawler = $this->browser->click($crawler->filter('[data-test="project-row"][data-name="Boutique"] [data-test="project-tag"]')->link());
+        self::assertSame(['Boutique', 'Refonte'], $this->names($crawler), 'A tag links to its projects.');
+        self::assertSame((string) $web->getId(), $crawler->filter('#filter-tag option[selected]')->attr('value'));
+        self::assertCount(3, $crawler->filter('[data-test="project-tag"]'), 'The other tags of a filtered project stay shown.');
+
+        $crawler = $this->browser->request('GET', '/projets?q=audi');
+        self::assertSame(['Refonte'], $this->names($crawler), 'The search also looks at tag names.');
     }
 
     public function testEditRejectsABlankName(): void

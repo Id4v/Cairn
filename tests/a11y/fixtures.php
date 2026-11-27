@@ -14,6 +14,7 @@ use App\Entity\PhoneType;
 use App\Entity\Project;
 use App\Entity\ProjectNote;
 use App\Entity\ProjectStatus;
+use App\Entity\Tag;
 use App\Entity\User;
 use App\Kernel;
 use Symfony\Component\Dotenv\Dotenv;
@@ -35,6 +36,9 @@ foreach ($em->getRepository(Project::class)->findAll() as $project) {
     $em->remove($project);
 }
 $em->flush();
+foreach ($em->getRepository(Tag::class)->findAll() as $tag) {
+    $em->remove($tag);
+}
 foreach ($em->getRepository(Client::class)->findAll() as $client) {
     $em->remove($client);
 }
@@ -100,6 +104,9 @@ $em->persist($project);
 $em->persist($archivedProject);
 $em->flush();
 $project->addContact($jeanne)->addContact($paul)->setPrimaryContact($jeanne);
+$siteTag = new Tag('Site vitrine');
+$project->addTag($siteTag)->addTag(new Tag('Appel d’offres'));
+$em->persist(new Tag('Maintenance'));
 $project->setStatus(ProjectStatus::OnHold);
 $note = (new ProjectNote($project))->setContent("Appel avec Jeanne.\nDevis à envoyer avant vendredi.");
 $em->persist($note);
@@ -115,4 +122,5 @@ echo json_encode([
     'projectId' => $project->getId(),
     'archivedProjectId' => $archivedProject->getId(),
     'noteId' => $note->getId(),
+    'tagId' => $siteTag->getId(),
 ], \JSON_THROW_ON_ERROR);

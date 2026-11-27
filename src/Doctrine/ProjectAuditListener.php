@@ -9,6 +9,7 @@ use App\Entity\Project;
 use App\Entity\ProjectActivity;
 use App\Entity\ProjectActivityType;
 use App\Entity\ProjectNote;
+use App\Entity\Tag;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\EntityManagerInterface;
@@ -63,19 +64,26 @@ final class ProjectAuditListener
             }
         }
 
-        // Contacts are added and removed one by one (Project::addContact() / removeContact()), never
+        // Tags are recorded with the contact additions. Contacts are added and removed one by one (Project::addContact() / removeContact()), never
         // cleared. Additions are recorded before the field changes and removals after, so that "added,
         // then made primary" and "no longer primary, then removed" read in that order.
         /** @var list<array{Project, list<array{ProjectActivityType, array<string, mixed>}>}> $removals */
         $removals = [];
         foreach ($uow->getScheduledCollectionUpdates() as $collection) {
             $project = $collection->getOwner();
-            if (!$project instanceof Project || $collection->getMapping()->fieldName !== 'contacts' || $uow->isScheduledForInsert($project) || $uow->isScheduledForDelete($project)) {
+            if (!$project instanceof Project || $uow->isScheduledForInsert($project) || $uow->isScheduledForDelete($project)) {
                 continue;
             }
 
-            $this->recordAll($em, $uow, $project, $this->contactEvents($collection->getInsertDiff(), ProjectActivityType::ContactAdded), $now);
-            $removals[] = [$project, $this->contactEvents($collection->getDeleteDiff(), ProjectActivityType::ContactRemoved)];
+            if ($collection->getMapping()->fieldName === 'contacts') {
+                $this->recordAll($em, $uow, $project, $this->contactEvents($collection->getInsertDiff(), ProjectActivityType::ContactAdded), $now);
+                $removals[] = [$project, $this->contactEvents($collection->getDeleteDiff(), ProjectActivityType::ContactRemoved)];
+            } elseif ($collection->getMapping()->fieldName === 'tags') {
+                $this->recordAll($em, $uow, $project, [
+                    ...$this->tagEvents($collection->getInsertDiff(), ProjectActivityType::TagAdded),
+                    ...$this->tagEvents($collection->getDeleteDiff(), ProjectActivityType::TagRemoved),
+                ], $now);
+            }
         }
 
         foreach ($uow->getScheduledEntityUpdates() as $entity) {
@@ -158,6 +166,23 @@ final class ProjectAuditListener
         foreach ($contacts as $contact) {
             if ($contact instanceof Contact) {
                 $events[] = [$type, ['contact' => $contact->getFullName()]];
+            }
+        }
+
+        return $events;
+    }
+
+    /**
+     * @param array<array-key, object> $tags
+     *
+     * @return list<array{ProjectActivityType, array<string, mixed>}>
+     */
+    private function tagEvents(array $tags, ProjectActivityType $type): array
+    {
+        $events = [];
+        foreach ($tags as $tag) {
+            if ($tag instanceof Tag) {
+                $events[] = [$type, ['tag' => $tag->getName()]];
             }
         }
 

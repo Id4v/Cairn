@@ -59,6 +59,7 @@
             <a href="{{ path('client_show', {id: project.client.id}) }}" class="{{ link }}" data-test="project-client">{{ project.client.name }}</a>
             {%- if project.client.archived %} <span class="text-ink-muted">(archivé)</span>{% endif %}
         </span>
+        {{ include('project/_tags.html.twig', {project: project}) }}
     </div>
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -79,14 +80,18 @@
             {{ include('project/_notes.html.twig', {project: project, note_form: note_form}) }}
         </div>
 
-        <section aria-labelledby="project-history-title" class="self-start rounded-card border border-line bg-surface p-5">
-            <h2 id="project-history-title" class="text-lg font-semibold">Historique</h2>
-            <p class="mt-1 mb-4 text-xs text-ink-muted">
-                Créé le {{ project.createdAt|date('d/m/Y') }}{% if project.createdBy %} par {{ project.createdBy.email }}{% endif %},
-                modifié le {{ project.updatedAt|date('d/m/Y à H:i') }}{% if project.updatedBy %} par {{ project.updatedBy.email }}{% endif %}.
-            </p>
-            {{ include('project/_activity.html.twig', {activities: activities}) }}
-        </section>
+        <div class="flex flex-col gap-6 self-start">
+            {{ include('project/_tags_form.html.twig', {project: project, tags_form: tags_form}) }}
+
+            <section aria-labelledby="project-history-title" class="rounded-card border border-line bg-surface p-5">
+                <h2 id="project-history-title" class="text-lg font-semibold">Historique</h2>
+                <p class="mt-1 mb-4 text-xs text-ink-muted">
+                    Créé le {{ project.createdAt|date('d/m/Y') }}{% if project.createdBy %} par {{ project.createdBy.email }}{% endif %},
+                    modifié le {{ project.updatedAt|date('d/m/Y à H:i') }}{% if project.updatedBy %} par {{ project.updatedBy.email }}{% endif %}.
+                </p>
+                {{ include('project/_activity.html.twig', {activities: activities}) }}
+            </section>
+        </div>
     </div>
 
     {% if is_granted('PROJECT_DELETE', project) %}

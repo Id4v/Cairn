@@ -211,7 +211,10 @@ const scenarios = (fixtures) => [
         admin: true,
         run: async (page) => {
             await page.goto(`${BASE_URL}/projets/${fixtures.projectId}`);
-            await page.getByRole('button', { name: /^Supprimer la note «/ }).first().click();
+            await page
+                .getByRole('button', { name: /^Supprimer la note «/ })
+                .first()
+                .click();
             await page.getByRole('dialog').waitFor();
         },
     },
@@ -224,6 +227,29 @@ const scenarios = (fixtures) => [
             await page.getByRole('button', { name: 'Enregistrer' }).click();
             await page.locator('#project_name_errors').waitFor();
         },
+    },
+    {
+        name: 'Fiche projet (tags, suggestions ouvertes)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/projets/${fixtures.projectId}`);
+            await page.locator('#project_tags_tags-ts-control').fill('main');
+            await page.locator('.ts-dropdown .option').first().waitFor();
+        },
+    },
+    {
+        name: 'Fiche projet (tags, création)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/projets/${fixtures.projectId}`);
+            await page.locator('#project_tags_tags-ts-control').fill('Nouveau tag');
+            await page.locator('.ts-dropdown .create').waitFor();
+        },
+    },
+    {
+        name: 'Projets (filtre par tag)',
+        admin: true,
+        run: (page) => page.goto(`${BASE_URL}/projets?tag=${fixtures.tagId}`),
     },
     {
         name: 'Nouveau contact depuis un projet',
