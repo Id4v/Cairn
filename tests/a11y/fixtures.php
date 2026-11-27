@@ -12,6 +12,8 @@ use App\Entity\ContactPhone;
 use App\Entity\ContactStatus;
 use App\Entity\PhoneType;
 use App\Entity\Project;
+use App\Entity\ProjectNote;
+use App\Entity\ProjectStatus;
 use App\Entity\User;
 use App\Kernel;
 use Symfony\Component\Dotenv\Dotenv;
@@ -90,10 +92,27 @@ $em->flush();
 $client->setStatus(ClientStatus::Client)->setPhone('04 12 34 56 79');
 $em->flush();
 
+// Projects: one with contacts and notes, one archived and empty
+$project = (new Project($client))->setName('Refonte du site')->setStatus(ProjectStatus::InProgress)
+    ->setDescription("Nouveau site vitrine.\nMise en ligne prévue au printemps.");
+$archivedProject = (new Project($prospect))->setName('Audit 2025')->setStatus(ProjectStatus::Done)->archive($now);
+$em->persist($project);
+$em->persist($archivedProject);
+$em->flush();
+$project->addContact($jeanne)->addContact($paul)->setPrimaryContact($jeanne);
+$project->setStatus(ProjectStatus::OnHold);
+$note = (new ProjectNote($project))->setContent("Appel avec Jeanne.\nDevis à envoyer avant vendredi.");
+$em->persist($note);
+$em->persist((new ProjectNote($project))->setContent('Maquettes validées.'));
+$em->flush();
+
 echo json_encode([
     'admin' => ['email' => $admin->getUserIdentifier(), 'password' => $password],
     'invitationToken' => $token,
     'clientId' => $client->getId(),
     'archivedClientId' => $archived->getId(),
     'contactId' => $jeanne->getId(),
+    'projectId' => $project->getId(),
+    'archivedProjectId' => $archivedProject->getId(),
+    'noteId' => $note->getId(),
 ], \JSON_THROW_ON_ERROR);

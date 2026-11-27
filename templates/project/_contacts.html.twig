@@ -23,11 +23,11 @@
         </a>
     </div>
 
-    {% if project.contacts is empty %}
+    {% if project.contacts is empty and candidates is not empty %}
         <p class="mb-4 text-sm text-ink-muted" data-test="project-contacts-empty">
             Aucun contact sur ce projet. Choisis les personnes du client qui le suivent, ou crée un nouveau contact.
         </p>
-    {% else %}
+    {% elseif project.contacts is not empty %}
         <ul class="mb-4 flex flex-col" data-test="project-contacts">
             {% for contact in project.sortedContacts %}
                 {% set is_primary = project.isPrimaryContact(contact) %}
@@ -105,9 +105,9 @@
             </button>
         {{ form_end(add_contact_form) }}
     {% else %}
-        <p class="border-t border-line pt-4 text-sm text-ink-muted" data-test="project-contact-no-candidate">
+        <p class="{{ project.contacts is not empty ? 'border-t border-line pt-4' }} text-sm text-ink-muted" data-test="project-contact-no-candidate">
             {%- if project.client.contacts is empty -%}
-                {{ project.client.name }} n’a pas encore de contact.
+                Aucun contact sur ce projet : {{ project.client.name }} n’a pas encore de contact.
             {%- else -%}
                 Toutes les personnes en poste chez {{ project.client.name }} sont déjà sur le projet.
             {%- endif %}

@@ -56,6 +56,15 @@ class Project
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?Contact $primaryContact = null;
 
+    /**
+     * Most recent first. Deleted with the project (ON DELETE CASCADE).
+     *
+     * @var Collection<int, ProjectNote>
+     */
+    #[ORM\OneToMany(targetEntity: ProjectNote::class, mappedBy: 'project')]
+    #[ORM\OrderBy(['createdAt' => 'DESC', 'id' => 'DESC'])]
+    private Collection $notes;
+
     #[ORM\Column]
     private ?\DateTimeImmutable $createdAt = null;
 
@@ -77,6 +86,7 @@ class Project
         private Client $client,
     ) {
         $this->contacts = new ArrayCollection();
+        $this->notes = new ArrayCollection();
         $client->getProjects()->add($this);
     }
 
@@ -231,6 +241,14 @@ class Project
         usort($contacts, fn (Contact $a, Contact $b): int => [$a->hasLeft(), !$this->isPrimaryContact($a)] <=> [$b->hasLeft(), !$this->isPrimaryContact($b)]);
 
         return $contacts;
+    }
+
+    /**
+     * @return Collection<int, ProjectNote>
+     */
+    public function getNotes(): Collection
+    {
+        return $this->notes;
     }
 
     public function getCreatedAt(): ?\DateTimeImmutable

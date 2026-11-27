@@ -8,6 +8,7 @@ use App\Entity\Contact;
 use App\Entity\Project;
 use App\Entity\ProjectActivity;
 use App\Entity\ProjectActivityType;
+use App\Entity\ProjectNote;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\EntityManagerInterface;
@@ -21,6 +22,9 @@ use Symfony\Component\Clock\ClockInterface;
  * Audits projects whatever the code path that saves them (controller, command, fixtures): fills in
  * the project's created/updated at/by columns and turns each change set into business events of the
  * project's history (ProjectActivity), in the same transaction as the change.
+ *
+ * Notes (ProjectNote) get the same audit columns; adding, editing or deleting one is recorded in the
+ * project's history, without its content.
  *
  * The client's history (ClientActivity) also records when one of its projects is created, archived,
  * restored or deleted; other project changes do not touch the client.
@@ -52,6 +56,10 @@ final class ProjectAuditListener
                 $uow->recomputeSingleEntityChangeSet($em->getClassMetadata(Project::class), $entity);
                 $this->record($em, new ProjectActivity($entity, ProjectActivityType::Created, $now, $this->actor($em)));
                 $this->recordOnClient($em, $uow, $entity, ClientActivityType::ProjectCreated, $now);
+            } elseif ($entity instanceof ProjectNote) {
+                $entity->markCreated($now, $this->actor($em));
+                $uow->recomputeSingleEntityChangeSet($em->getClassMetadata(ProjectNote::class), $entity);
+                $this->recordAll($em, $uow, $entity->getProject(), [[ProjectActivityType::NoteAdded, []]], $now);
             }
         }
 
@@ -79,6 +87,10 @@ final class ProjectAuditListener
                 if (isset($changeSet['archivedAt'])) {
                     $this->recordOnClient($em, $uow, $entity, $changeSet['archivedAt'][1] === null ? ClientActivityType::ProjectRestored : ClientActivityType::ProjectArchived, $now);
                 }
+            } elseif ($entity instanceof ProjectNote && isset($uow->getEntityChangeSet($entity)['content'])) {
+                $entity->markUpdated($now, $this->actor($em));
+                $uow->recomputeSingleEntityChangeSet($em->getClassMetadata(ProjectNote::class), $entity);
+                $this->recordAll($em, $uow, $entity->getProject(), [[ProjectActivityType::NoteUpdated, []]], $now);
             }
         }
 
@@ -89,6 +101,8 @@ final class ProjectAuditListener
         foreach ($uow->getScheduledEntityDeletions() as $entity) {
             if ($entity instanceof Project) {
                 $this->recordOnClient($em, $uow, $entity, ClientActivityType::ProjectRemoved, $now);
+            } elseif ($entity instanceof ProjectNote && !$uow->isScheduledForDelete($entity->getProject())) {
+                $this->recordAll($em, $uow, $entity->getProject(), [[ProjectActivityType::NoteRemoved, []]], $now);
             }
         }
     }

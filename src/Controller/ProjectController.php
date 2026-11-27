@@ -4,8 +4,10 @@ namespace App\Controller;
 
 use App\Entity\Client;
 use App\Entity\Project;
+use App\Entity\ProjectNote;
 use App\Form\AddProjectContactType;
 use App\Form\NewProjectType;
+use App\Form\ProjectNoteType;
 use App\Form\ProjectType;
 use App\Project\NewProject;
 use App\Project\ProjectFilter;
@@ -38,6 +40,7 @@ final class ProjectController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
         private readonly ProjectRepository $projects,
         private readonly ClientRepository $clients,
+        private readonly ProjectActivityRepository $activities,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -77,16 +80,31 @@ final class ProjectController extends AbstractController
     }
 
     #[Route('/{id}', name: 'show', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function show(Project $project, ProjectActivityRepository $activities): Response
+    public function show(Project $project): Response
     {
-        return $this->render('project/show.html.twig', [
-            'project' => $project,
-            'activities' => $activities->findTimeline($project),
-            'add_contact_form' => $this->createForm(AddProjectContactType::class, null, [
-                'project' => $project,
-                'action' => $this->generateUrl('project_contact_add', ['projectId' => $project->getId()]),
-            ]),
-        ]);
+        return $this->renderShow($project, $this->createNoteForm(new ProjectNote($project)));
+    }
+
+    /**
+     * Adds a note from the form of the project page; on error, the page is rendered again with it.
+     */
+    #[Route('/{id}/notes', name: 'note_new', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function addNote(Request $request, Project $project): Response
+    {
+        $note = new ProjectNote($project);
+        $form = $this->createNoteForm($note);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $project->getNotes()->add($note);
+            $this->entityManager->persist($note);
+            $this->entityManager->flush();
+            $this->addFlash('success', 'Note ajoutée.');
+
+            return $this->redirect($this->generateUrl('project_show', ['id' => $project->getId()]).'#notes', Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->renderShow($project, $form);
     }
 
     #[Route('/{id}/modifier', name: 'edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
@@ -140,6 +158,32 @@ final class ProjectController extends AbstractController
         $this->addFlash('success', \sprintf('Projet « %s » supprimé, avec son historique. L’historique du client garde la trace de la suppression.', $name));
 
         return $this->redirectToRoute('project_index', status: Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * @param FormInterface<ProjectNote> $noteForm
+     */
+    private function renderShow(Project $project, FormInterface $noteForm): Response
+    {
+        return $this->render('project/show.html.twig', [
+            'project' => $project,
+            'activities' => $this->activities->findTimeline($project),
+            'add_contact_form' => $this->createForm(AddProjectContactType::class, null, [
+                'project' => $project,
+                'action' => $this->generateUrl('project_contact_add', ['projectId' => $project->getId()]),
+            ]),
+            'note_form' => $noteForm,
+        ], new Response(status: $noteForm->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * @return FormInterface<ProjectNote>
+     */
+    private function createNoteForm(ProjectNote $note): FormInterface
+    {
+        return $this->createForm(ProjectNoteType::class, $note, [
+            'action' => $this->generateUrl('project_note_new', ['id' => $note->getProject()->getId()]),
+        ]);
     }
 
     /**

@@ -1,0 +1,41 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block page_title %}Modifier une note{% endblock %}
+
+{% set focus_ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' %}
+{% set transition = 'transition-colors duration-150 motion-reduce:transition-none' %}
+
+{% block page_header %}
+    <a href="{{ path('project_show', {id: project.id}) }}#notes"
+       class="mb-3 inline-flex items-center gap-1 rounded-control text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+        {{ ux_icon('lucide:arrow-left', {class: 'size-4', 'aria-hidden': 'true'}) }}
+        {{ project.name }}
+    </a>
+    {{ parent() }}
+{% endblock %}
+
+{% block content %}
+    {{ form_start(form, {attr: {class: 'flex max-w-3xl flex-col gap-6', novalidate: 'novalidate'}}) }}
+        <section aria-labelledby="note-form-title" class="rounded-card border border-line bg-surface p-5">
+            <h2 id="note-form-title" class="text-lg font-semibold">Note</h2>
+            <p class="mt-1 mb-4 text-xs text-ink-muted">
+                Écrite le {{ note.createdAt|date('d/m/Y à H:i') }}{% if note.createdBy %} par {{ note.createdBy.email }}{% endif %}.
+                Ta modification sera signée de ton nom.
+            </p>
+            {{ form_errors(form) }}
+            {{ form_row(form.content, {attr: {autofocus: 'autofocus'}}) }}
+        </section>
+
+        <div class="flex flex-wrap justify-end gap-3">
+            <a href="{{ path('project_show', {id: project.id}) }}#notes"
+               class="inline-flex h-9 items-center rounded-control px-3 text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+                Annuler
+            </a>
+            <button type="submit"
+                    class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover {{ transition }} {{ focus_ring }}">
+                {{ ux_icon('lucide:check', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                Enregistrer
+            </button>
+        </div>
+    {{ form_end(form) }}
+{% endblock %}
