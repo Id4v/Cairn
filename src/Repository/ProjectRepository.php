@@ -19,7 +19,8 @@ class ProjectRepository extends ServiceEntityRepository
     }
 
     /**
-     * Projects matching the list filters, by name. Archived projects are only included on demand.
+     * Projects matching the list filters, by name. The search looks at project and tag names.
+     * Archived projects are only included on demand.
      *
      * @return list<Project>
      */
@@ -31,16 +32,25 @@ class ProjectRepository extends ServiceEntityRepository
             ->addSelect('c')
             ->leftJoin('p.primaryContact', 'pc')
             ->addSelect('pc')
+            ->leftJoin('p.tags', 't')
+            ->addSelect('t')
             ->orderBy('LOWER(p.name)', 'ASC')
             ->addOrderBy('p.id', 'ASC');
 
         if ($filter->search() !== null) {
-            $qb->andWhere('LOWER(p.name) LIKE :search')
+            // The name of the project, or the name of one of its tags
+            $qb->andWhere('LOWER(p.name) LIKE :search OR EXISTS (SELECT 1 FROM App\Entity\Project sp JOIN sp.tags st WHERE sp = p AND st.normalizedName LIKE :search)')
                 ->setParameter('search', '%'.addcslashes(mb_strtolower($filter->search()), '%_\\').'%');
         }
 
         if ($filter->status !== null) {
             $qb->andWhere('p.status = :status')->setParameter('status', $filter->status);
+        }
+
+        if ($filter->tag !== null) {
+            // Not on the joined tags: they must all stay loaded for display
+            $qb->andWhere('EXISTS (SELECT 1 FROM App\Entity\Project tp JOIN tp.tags tt WHERE tp = p AND tt.id = :tag)')
+                ->setParameter('tag', $filter->tag);
         }
 
         if ($filter->client !== null) {

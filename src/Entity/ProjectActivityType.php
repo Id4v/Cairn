@@ -25,6 +25,10 @@ enum ProjectActivityType: string
     case ContactRemoved = 'contact_removed';
     /** details: {from: full name|null, to: full name|null} */
     case PrimaryContactChanged = 'primary_contact_changed';
+    /** details: {tag: name} */
+    case TagAdded = 'tag_added';
+    /** details: {tag: name} */
+    case TagRemoved = 'tag_removed';
     /** details: {} (the content of a note is never copied into the history) */
     case NoteAdded = 'note_added';
     /** details: {} */
@@ -44,6 +48,8 @@ enum ProjectActivityType: string
             self::ContactAdded => 'Contact ajouté au projet',
             self::ContactRemoved => 'Contact retiré du projet',
             self::PrimaryContactChanged => 'Contact principal modifié',
+            self::TagAdded => 'Tag ajouté',
+            self::TagRemoved => 'Tag retiré',
             self::NoteAdded => 'Note ajoutée',
             self::NoteUpdated => 'Note modifiée',
             self::NoteRemoved => 'Note supprimée',
@@ -62,6 +68,8 @@ enum ProjectActivityType: string
             self::ContactAdded => 'lucide:user-plus',
             self::ContactRemoved => 'lucide:user-minus',
             self::PrimaryContactChanged => 'lucide:star',
+            self::TagAdded => 'lucide:tag',
+            self::TagRemoved => 'lucide:tag',
             self::NoteAdded => 'lucide:notebook-pen',
             self::NoteUpdated => 'lucide:pencil-line',
             self::NoteRemoved => 'lucide:trash-2',

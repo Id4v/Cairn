@@ -200,6 +200,13 @@ applique ces recettes à `form_row()` / `form_widget()` : label, champ, zone de 
 `aria-invalid` et `aria-describedby`), case à cocher. Écrire les boutons dans le template, pas avec
 `SubmitType`.
 
+**Champ à suggestions** (Symfony UX Autocomplete / Tom Select, ex. les tags d'un projet) : option
+`autocomplete: true` sur un `ChoiceType`. Les règles `.ts-*` de `assets/styles/app.css` lui donnent
+l'allure d'un champ (contour `line-strong`, fond `field`, focus ocre) ; les valeurs choisies sont
+des badges `bg-tint text-primary-ink` avec une croix. Entrée valide, Tab passe au champ suivant.
+Voir [Projets](projects.md#champ-de-tags-symfony-ux-autocomplete) pour les correctifs
+d'accessibilité (`tag_field_controller.js`).
+
 **Focus** (tous les éléments interactifs)
 `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`.
 Ne jamais supprimer le focus visible.

@@ -13,7 +13,7 @@ Turbo, Stimulus) et Tailwind CSS. Toute l'application exige d'être connecté.
 |---|---|
 | [Clients](clients.md) | Fiches clients et prospects, archivage, coordonnées, notes, historique d'activité |
 | [Contacts](contacts.md) | Personnes chez un client : fonction, email, téléphones, en poste ou partie, contact principal |
-| [Projets](projects.md) | Projets d'un client : statut, archivage, contacts, notes, historique |
+| [Projets](projects.md) | Projets d'un client : statut, archivage, tags, contacts, notes, historique |
 | [Charte de design](DESIGN.md) | Identité visuelle, composants, textes de l'interface, accessibilité |
 
 À documenter : les comptes utilisateurs (invitations par email, rôles, désactivation), aujourd'hui

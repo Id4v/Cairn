@@ -6,6 +6,7 @@ use App\Entity\Client;
 use App\Entity\ClientActivity;
 use App\Entity\ClientStatus;
 use App\Entity\Project;
+use App\Entity\Tag;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -20,6 +21,7 @@ trait ClientFixturesTrait
         // first: a client with projects cannot be deleted.
         $em->createQuery('DELETE FROM '.Project::class)->execute();
         $em->createQuery('DELETE FROM '.Client::class)->execute();
+        $em->createQuery('DELETE FROM '.Tag::class)->execute();
         $em->clear();
     }
 

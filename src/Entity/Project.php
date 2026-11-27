@@ -51,6 +51,18 @@ class Project
     #[ORM\OrderBy(['lastName' => 'ASC', 'firstName' => 'ASC'])]
     private Collection $contacts;
 
+    /**
+     * Free labels, created on the fly (cascade persist). A row disappears with its tag.
+     *
+     * @var Collection<int, Tag>
+     */
+    #[ORM\ManyToMany(targetEntity: Tag::class, cascade: ['persist'])]
+    #[ORM\JoinTable(name: 'project_tag')]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(onDelete: 'CASCADE')]
+    #[ORM\OrderBy(['normalizedName' => 'ASC'])]
+    private Collection $tags;
+
     /** One of the project's contacts, in post; SET NULL when the contact is deleted */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
@@ -87,6 +99,7 @@ class Project
     ) {
         $this->contacts = new ArrayCollection();
         $this->notes = new ArrayCollection();
+        $this->tags = new ArrayCollection();
         $client->getProjects()->add($this);
     }
 
@@ -241,6 +254,51 @@ class Project
         usort($contacts, fn (Contact $a, Contact $b): int => [$a->hasLeft(), !$this->isPrimaryContact($a)] <=> [$b->hasLeft(), !$this->isPrimaryContact($b)]);
 
         return $contacts;
+    }
+
+    /**
+     * @return Collection<int, Tag>
+     */
+    public function getTags(): Collection
+    {
+        return $this->tags;
+    }
+
+    /**
+     * Tags by name: the order of the collection is only guaranteed once loaded from the database.
+     *
+     * @return list<Tag>
+     */
+    public function getSortedTags(): array
+    {
+        $tags = $this->tags->getValues();
+        usort($tags, static fn (Tag $a, Tag $b): int => strcmp($a->getNormalizedName(), $b->getNormalizedName()));
+
+        return $tags;
+    }
+
+    public function hasTag(Tag $tag): bool
+    {
+        return $this->tags->exists(static fn (int $key, Tag $existing): bool => $existing->getNormalizedName() === $tag->getNormalizedName());
+    }
+
+    /**
+     * Ignores a tag of the same name (whatever the case) already on the project.
+     */
+    public function addTag(Tag $tag): static
+    {
+        if (!$this->hasTag($tag)) {
+            $this->tags->add($tag);
+        }
+
+        return $this;
+    }
+
+    public function removeTag(Tag $tag): static
+    {
+        $this->tags->removeElement($tag);
+
+        return $this;
     }
 
     /**

@@ -23,6 +23,8 @@
                         {%- elseif details.to %}{{ details.to }}
                         {%- else %}{{ details.from }} n’est plus contact principal{% endif -%}
                     </p>
+                {% elseif activity.type.value in ['tag_added', 'tag_removed'] %}
+                    <p class="text-sm break-words">{{ details.tag }}</p>
                 {% elseif activity.type.value in ['contact_added', 'contact_removed'] %}
                     <p class="text-sm break-words">{{ details.contact }}</p>
                 {% endif %}

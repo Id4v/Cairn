@@ -1,0 +1,21 @@
+{#
+ # Tags section of the project page: the tag field (existing tags suggested, new ones created with
+ # Enter, see App\Form\TagsType) and its save button.
+ # Usage: {{ include('project/_tags_form.html.twig', {project: project, tags_form: form}) }}
+ #}
+{% set focus_ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' %}
+{% set transition = 'transition-colors duration-150 motion-reduce:transition-none' %}
+
+<section id="tags" aria-labelledby="project-tags-title" class="scroll-mt-6 rounded-card border border-line bg-surface p-5">
+    <h2 id="project-tags-title" class="mb-4 text-lg font-semibold">Tags</h2>
+    {{ form_start(tags_form, {attr: {class: 'flex flex-col gap-3', novalidate: 'novalidate', 'data-test': 'project-tags-form'}}) }}
+        {{ form_row(tags_form.tags) }}
+        <div class="flex justify-end">
+            <button type="submit"
+                    class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-semibold text-ink hover:bg-tint {{ transition }} {{ focus_ring }}">
+                {{ ux_icon('lucide:tags', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                Enregistrer les tags
+            </button>
+        </div>
+    {{ form_end(tags_form) }}
+</section>

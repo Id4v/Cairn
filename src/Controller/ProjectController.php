@@ -8,12 +8,14 @@ use App\Entity\ProjectNote;
 use App\Form\AddProjectContactType;
 use App\Form\NewProjectType;
 use App\Form\ProjectNoteType;
+use App\Form\ProjectTagsType;
 use App\Form\ProjectType;
 use App\Project\NewProject;
 use App\Project\ProjectFilter;
 use App\Repository\ClientRepository;
 use App\Repository\ProjectActivityRepository;
 use App\Repository\ProjectRepository;
+use App\Repository\TagRepository;
 use App\Security\Voter\ProjectVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -41,6 +43,7 @@ final class ProjectController extends AbstractController
         private readonly ProjectRepository $projects,
         private readonly ClientRepository $clients,
         private readonly ProjectActivityRepository $activities,
+        private readonly TagRepository $tags,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -82,7 +85,27 @@ final class ProjectController extends AbstractController
     #[Route('/{id}', name: 'show', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function show(Project $project): Response
     {
-        return $this->renderShow($project, $this->createNoteForm(new ProjectNote($project)));
+        return $this->renderShow($project);
+    }
+
+    /**
+     * Saves the tags chosen on the project page (created on the fly when new); on error, the page
+     * is rendered again with the field.
+     */
+    #[Route('/{id}/tags', name: 'tags', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function updateTags(Request $request, Project $project): Response
+    {
+        $form = $this->createTagsForm($project);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->entityManager->flush();
+            $this->addFlash('success', 'Tags enregistrés.');
+
+            return $this->redirect($this->generateUrl('project_show', ['id' => $project->getId()]).'#tags', Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->renderShow($project, tagsForm: $form);
     }
 
     /**
@@ -104,7 +127,7 @@ final class ProjectController extends AbstractController
             return $this->redirect($this->generateUrl('project_show', ['id' => $project->getId()]).'#notes', Response::HTTP_SEE_OTHER);
         }
 
-        return $this->renderShow($project, $form);
+        return $this->renderShow($project, noteForm: $form);
     }
 
     #[Route('/{id}/modifier', name: 'edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
@@ -161,10 +184,15 @@ final class ProjectController extends AbstractController
     }
 
     /**
-     * @param FormInterface<ProjectNote> $noteForm
+     * The project page, with the forms it contains; the one given was submitted with errors.
+     *
+     * @param FormInterface<ProjectNote>|null $noteForm
+     * @param FormInterface<Project>|null     $tagsForm
      */
-    private function renderShow(Project $project, FormInterface $noteForm): Response
+    private function renderShow(Project $project, ?FormInterface $noteForm = null, ?FormInterface $tagsForm = null): Response
     {
+        $invalid = $noteForm !== null || $tagsForm !== null;
+
         return $this->render('project/show.html.twig', [
             'project' => $project,
             'activities' => $this->activities->findTimeline($project),
@@ -172,8 +200,19 @@ final class ProjectController extends AbstractController
                 'project' => $project,
                 'action' => $this->generateUrl('project_contact_add', ['projectId' => $project->getId()]),
             ]),
-            'note_form' => $noteForm,
-        ], new Response(status: $noteForm->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+            'note_form' => $noteForm ?? $this->createNoteForm(new ProjectNote($project)),
+            'tags_form' => $tagsForm ?? $this->createTagsForm($project),
+        ], new Response(status: $invalid ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * @return FormInterface<Project>
+     */
+    private function createTagsForm(Project $project): FormInterface
+    {
+        return $this->createForm(ProjectTagsType::class, $project, [
+            'action' => $this->generateUrl('project_tags', ['id' => $project->getId()]),
+        ]);
     }
 
     /**
@@ -195,6 +234,7 @@ final class ProjectController extends AbstractController
             'projects' => $this->projects->findByFilter($filter),
             'filter' => $filter,
             'filter_clients' => $this->clients->findWithProjects(),
+            'filter_tags' => $this->tags->findUsed(),
             'has_projects' => $this->projects->count() > 0,
             'new_form' => $newForm,
             'new_dialog_open' => $newDialogOpen,

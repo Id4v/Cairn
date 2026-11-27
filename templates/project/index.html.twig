@@ -21,7 +21,7 @@
               class="mb-4 flex flex-wrap items-end gap-3" data-test="project-filters">
             <div class="flex min-w-56 flex-1 flex-col gap-1.5">
                 <label for="filter-q" class="text-sm font-semibold">Rechercher</label>
-                <input type="search" id="filter-q" name="q" value="{{ filter.q }}" maxlength="255" placeholder="Nom du projet"
+                <input type="search" id="filter-q" name="q" value="{{ filter.q }}" maxlength="255" placeholder="Nom du projet ou d’un tag"
                        class="block h-9 w-full rounded-control border border-line-strong bg-field px-3 text-ink placeholder:text-ink-muted {{ transition }} {{ focus_ring }}">
             </div>
             <div class="flex flex-col gap-1.5">
@@ -33,6 +33,17 @@
                     {% endfor %}
                 </select>
             </div>
+            {% if filter_tags is not empty %}
+                <div class="flex flex-col gap-1.5">
+                    <label for="filter-tag" class="text-sm font-semibold">Tag</label>
+                    <select id="filter-tag" name="tag" class="{{ field }} max-w-56">
+                        <option value="">Tous les tags</option>
+                        {% for tag in filter_tags %}
+                            <option value="{{ tag.id }}" {{ filter.tag == tag.id ? 'selected' }}>{{ tag.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            {% endif %}
             <div class="flex flex-col gap-1.5">
                 <label for="filter-status" class="text-sm font-semibold">Statut</label>
                 <select id="filter-status" name="status" class="{{ field }}">
@@ -70,7 +81,7 @@
         {% else %}
             <div class="relative overflow-x-auto rounded-card border border-line bg-surface">
                 <table class="w-full min-w-2xl text-left text-sm">
-                    <caption class="sr-only">Projets, avec leur client, leur statut, leur contact principal et leur dernière modification</caption>
+                    <caption class="sr-only">Projets et leurs tags, avec leur client, leur statut, leur contact principal et leur dernière modification</caption>
                     <thead class="border-b border-line text-xs font-semibold text-ink-muted">
                         <tr>
                             <th scope="col" class="px-4 py-2.5 font-semibold">Nom</th>
@@ -85,6 +96,7 @@
                             <tr class="border-t border-line first:border-t-0" data-test="project-row" data-name="{{ project.name }}">
                                 <td class="px-4 py-2">
                                     <a href="{{ path('project_show', {id: project.id}) }}" class="rounded-control font-semibold text-ink underline-offset-4 hover:text-primary-ink hover:underline {{ focus_ring }}">{{ project.name }}</a>
+                                    {% if project.tags is not empty %}<div class="mt-1">{{ include('project/_tags.html.twig', {project: project}) }}</div>{% endif %}
                                 </td>
                                 <td class="px-4 py-2">
                                     <a href="{{ path('client_show', {id: project.client.id}) }}" class="rounded-control text-ink-muted underline-offset-4 hover:text-ink hover:underline {{ focus_ring }}" data-test="project-client">{{ project.client.name }}</a>

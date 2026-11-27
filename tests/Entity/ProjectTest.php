@@ -7,6 +7,7 @@ use App\Entity\Contact;
 use App\Entity\ContactStatus;
 use App\Entity\Project;
 use App\Entity\ProjectStatus;
+use App\Entity\Tag;
 use PHPUnit\Framework\TestCase;
 
 final class ProjectTest extends TestCase
@@ -109,5 +110,18 @@ final class ProjectTest extends TestCase
         $project->addContact($left)->addContact($other)->addContact($primary)->setPrimaryContact($primary);
 
         self::assertSame([$primary, $other, $left], $project->getSortedContacts());
+    }
+
+    public function testTagNamesAreCleanedAndComparedWithoutCaseOrSpacing(): void
+    {
+        $tag = new Tag("  Appel \t d’offres ");
+        self::assertSame('Appel d’offres', $tag->getName());
+        self::assertSame('appel d’offres', $tag->getNormalizedName());
+
+        $project = (new Project(new Client()))->addTag($tag)->addTag(new Tag('APPEL D’OFFRES'));
+        self::assertCount(1, $project->getTags());
+
+        $this->expectException(\InvalidArgumentException::class);
+        new Tag('   ');
     }
 }

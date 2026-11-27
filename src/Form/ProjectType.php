@@ -12,8 +12,8 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Edit form of a project. The client never changes; archiving, contacts and notes are managed
- * on the project page.
+ * Edit form of a project. The client never changes; archiving, tags, contacts and notes are
+ * managed on the project page.
  *
  * @extends AbstractType<Project>
  */
