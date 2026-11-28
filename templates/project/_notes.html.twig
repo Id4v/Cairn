@@ -32,15 +32,14 @@
         <ol class="mt-4 flex flex-col border-t border-line" data-test="project-notes">
             {% for note in project.notes %}
                 {# Names the note in action labels: two notes of the same minute must stay distinguishable #}
-                {% set first_line = (note.content|split('\n')|first)|trim %}
-                {% set excerpt = first_line|length > 40 ? first_line|slice(0, 40)|trim ~ '…' : first_line %}
+                {% set excerpt = note.excerpt %}
                 <li class="flex gap-3 border-t border-line py-4 first:border-t-0 last:pb-0" data-test="project-note">
                     <article class="min-w-0 flex-1" aria-labelledby="note-{{ note.id }}-meta">
                         <p id="note-{{ note.id }}-meta" class="text-xs text-ink-muted">
                             <span class="font-semibold text-ink">{{ note.createdBy ? note.createdBy.email : 'Auteur inconnu' }}</span>
                             · <time datetime="{{ note.createdAt|date('c') }}">{{ note.createdAt|date('d/m/Y à H:i') }}</time>
                         </p>
-                        <div class="mt-1.5 text-sm break-words whitespace-pre-line" data-test="project-note-content">{{ note.content }}</div>
+                        <div class="rich-text mt-1.5 text-sm break-words" data-test="project-note-content">{{ note.content|sanitize_html('app.rich_text') }}</div>
                         {% if note.edited %}
                             <p class="mt-1.5 text-xs text-ink-muted" data-test="project-note-edited">
                                 Modifiée le <time datetime="{{ note.updatedAt|date('c') }}">{{ note.updatedAt|date('d/m/Y à H:i') }}</time>

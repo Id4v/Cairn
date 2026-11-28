@@ -66,6 +66,52 @@ final class ProjectNoteControllerTest extends WebTestCase
         self::assertSelectorTextNotContains('[data-test="project-activity"]', 'Devis', 'The content is not copied into the history.');
     }
 
+    public function testRichTextIsKeptAndSanitized(): void
+    {
+        $this->browser->loginUser($this->member);
+        $this->browser->request('GET', $this->projectUrl());
+        self::assertSelectorExists('[data-controller="rich-text"] [role="toolbar"][hidden] button[aria-label="Gras"]', 'Toolbar shown by JavaScript only.');
+        self::assertSelectorExists('[data-controller="rich-text"] textarea#project_note_content[data-rich-text-target="input"]', 'The textarea stays the submitted field.');
+
+        $this->browser->submitForm('Ajouter la note', ['project_note[content]' => '<p onclick="alert(1)">Appel <strong>important</strong> avec <a href="javascript:alert(1)">Jeanne</a></p>'
+            .'<ul><li><p>Devis</p></li></ul><blockquote><p>Citation</p></blockquote><p><a href="https://acme.test">site</a></p>'
+            .'<script>alert(1)</script><img src="x" onerror="alert(1)"><h1>Titre</h1>']);
+        $this->browser->followRedirect();
+
+        $html = (string) $this->notes()[0]->getContent();
+        self::assertStringContainsString('<strong>important</strong>', $html);
+        self::assertStringContainsString('<ul><li><p>Devis</p></li></ul>', $html);
+        self::assertStringContainsString('<blockquote><p>Citation</p></blockquote>', $html);
+        self::assertStringContainsString('<a href="https://acme.test" rel="noopener noreferrer" target="_blank">site</a>', $html);
+        self::assertStringContainsString('Titre', $html, 'A heading keeps its text.');
+        foreach (['onclick', 'javascript:', '<script', 'alert', '<img', '<h1'] as $removed) {
+            self::assertStringNotContainsString($removed, $html);
+        }
+        self::assertSelectorExists('[data-test="project-note-content"] strong');
+        self::assertSelectorExists('a[aria-label="Modifier la note « Appel important avec Jeanne »"]', 'The excerpt is the text, without tags.');
+    }
+
+    public function testPlainTextSentWithoutJavaScriptBecomesParagraphs(): void
+    {
+        $this->browser->loginUser($this->member);
+        $this->browser->request('GET', $this->projectUrl());
+
+        $this->browser->submitForm('Ajouter la note', ['project_note[content]' => "Appel avec <Jeanne> & Paul.\nDevis demain.\n\nSuite au prochain appel."]);
+
+        self::assertSame('<p>Appel avec &lt;Jeanne&gt; &amp; Paul.<br />'."\n".'Devis demain.</p><p>Suite au prochain appel.</p>', $this->notes()[0]->getContent());
+    }
+
+    public function testAnEmptyEditorIsABlankNote(): void
+    {
+        $this->browser->loginUser($this->member);
+        $this->browser->request('GET', $this->projectUrl());
+
+        $this->browser->submitForm('Ajouter la note', ['project_note[content]' => '<p></p><p><strong> </strong></p>']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#project_note_content_errors', 'Écris le contenu de la note.');
+    }
+
     public function testBlankNoteShowsTheErrorOnTheProjectPage(): void
     {
         $this->browser->loginUser($this->member);

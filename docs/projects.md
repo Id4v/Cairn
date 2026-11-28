@@ -86,7 +86,10 @@ Les contacts d'un projet sont des [contacts du client](contacts.md) :
 Les notes gardent la trace des échanges, décisions et choses à faire, de la plus récente à la plus
 ancienne. Chacune affiche son auteur et sa date, et « Modifiée le … par … » si elle a été changée.
 
-- On ajoute une note en bas de la fiche (formulaire « Nouvelle note »).
+- On ajoute une note en bas de la fiche (formulaire « Nouvelle note »), avec un **éditeur de texte
+  mis en forme** : gras, italique, liste à puces ou numérotée, citation, lien (barre d'outils ou
+  raccourcis Ctrl+B, Ctrl+I ; « - » ou « 1. » en début de ligne démarre une liste). Ctrl+Entrée
+  enregistre.
 - Tout utilisateur connecté modifie ou supprime n'importe quelle note ; la modification est signée
   du nom de la personne qui l'a faite, l'auteur d'origine reste affiché.
 - La suppression demande une confirmation et est définitive. L'historique du projet en garde la
@@ -152,7 +155,9 @@ pour enregistrer les tags créés à la volée), `ON DELETE CASCADE` des deux c�
 `Contact::$projects`), `ON DELETE CASCADE` des deux côtés.
 
 **`App\Entity\ProjectNote`** (table `project_note`) : `project_id` (`ON DELETE CASCADE`),
-`content` (text), colonnes d'audit comme le projet. Index `(project_id, created_at)`.
+`content` (text, **HTML nettoyé**, 20 000 caractères max mise en forme comprise), colonnes d'audit
+comme le projet. Index `(project_id, created_at)`. `getPlainText()` et `getExcerpt()` donnent le
+texte sans balises (libellés des boutons d'une note).
 
 **`App\Entity\ProjectActivity`** (table `project_activity`), en ajout seul (`readOnly`), construite
 comme `ClientActivity` : `project_id` (`ON DELETE CASCADE`), `type` (enum `ProjectActivityType`),
@@ -171,6 +176,31 @@ ne peut pas exister sans client, il est construit une fois le formulaire valide.
 
 Migrations : `migrations/Version20261127200559.php` (projets, contacts, historique),
 `migrations/Version20261127201614.php` (notes), `migrations/Version20261127203924.php` (tags).
+
+### Éditeur des notes (Tiptap)
+
+Symfony UX n'a pas d'éditeur de texte riche : le champ utilise [Tiptap](https://tiptap.dev)
+(`@tiptap/core`, `@tiptap/starter-kit`), qui produit du HTML.
+
+- **Rendu** : `ProjectNoteType` donne au champ `block_prefix: 'rich_text'` ; le bloc
+  `rich_text_widget` de `templates/form/cairn_theme.html.twig` affiche la barre d'outils (icônes
+  Lucide, masquée sans JavaScript), la zone d'édition et le `<textarea>`, qui reste le champ envoyé.
+- **`assets/controllers/rich_text_controller.js`** (Stimulus, chargé à la demande :
+  `stimulusFetch: 'lazy'`, Tiptap n'est téléchargé que sur les pages avec un éditeur) : crée
+  l'éditeur (sans titres, blocs de code ni lignes horizontales), recopie le HTML dans le
+  `<textarea>` à chaque frappe, met à jour l'état des boutons, Ctrl+Entrée envoie le formulaire. Un
+  clic sur un bouton garde le focus dans l'éditeur.
+- **Sécurité** : le HTML est nettoyé à l'envoi (option `sanitize_html` du champ, sanitizer
+  `app.rich_text` de `config/packages/html_sanitizer.yaml`, `symfony/html-sanitizer`) et à
+  l'affichage (filtre Twig `sanitize_html`). Seules les balises de la barre d'outils passent ; un
+  lien ne peut viser que `http`, `https`, `mailto` ou `tel` et s'ouvre dans un nouvel onglet.
+- **Sans JavaScript**, le `<textarea>` envoie du texte brut : `App\Text\RichText::fromPlainText()`
+  le convertit en paragraphes (le texte n'est considéré comme du HTML que s'il contient une balise
+  de l'éditeur). Un éditeur vide (`<p></p>`) compte comme une note vide.
+- **Affichage** : classe `.rich-text` (`assets/styles/app.css`) pour les marges, puces, citations
+  et liens, avec les tokens.
+- Les notes écrites avant l'éditeur ont été converties en HTML par
+  `migrations/Version20261128103009.php` (irréversible).
 
 ### Champ de tags (Symfony UX Autocomplete)
 
@@ -286,7 +316,8 @@ d'écran.
 | `tests/Doctrine/ProjectAuditListenerTest.php` | Audit, chaque événement, ordre des événements de contact, historique du client, suppression, refus SQL de supprimer un client avec projets |
 | `tests/Controller/ProjectControllerTest.php` | Liste et filtres (dont tag et recherche par tag), création (liste et fiche client), erreurs, modification, tags (existants, créés, doublons, trop longs), archivage, CSRF, droits de suppression |
 | `tests/Controller/ProjectContactControllerTest.php` | Contacts proposés, contact d'un autre client refusé, création depuis le projet, contact principal, retrait, 404, suppression d'un contact |
-| `tests/Controller/ProjectNoteControllerTest.php` | Ajout, erreur, modification signée, suppression, note d'un autre projet (404), cascade |
+| `tests/Controller/ProjectNoteControllerTest.php` | Ajout, erreur, HTML conservé et nettoyé, texte brut sans JavaScript, éditeur vide, modification signée, suppression, note d'un autre projet (404), cascade |
+| `tests/Text/RichTextTest.php` | Texte brut ↔ HTML |
 | `tests/Controller/ClientControllerTest.php` | Section « Projets » de la fiche client, suppression refusée |
 | `tests/a11y/run.mjs` | Liste (dont filtre par tag), fiche (pleine et vide), suggestions et création de tag, fenêtres, erreurs, formulaires contact et note |
 
@@ -299,4 +330,5 @@ Helpers : `tests/Support/ProjectFixturesTrait.php` (`persistProject()`, `persist
 - Filtrer sur plusieurs tags à la fois.
 - Dates du projet (signature, échéance) et montant du devis.
 - Tableau de bord par statut (projets en attente depuis longtemps).
-- Mise en forme des notes (Markdown) et pièces jointes.
+- Pièces jointes dans les notes.
+- Éditeur mis en forme pour la description du projet et les notes du client (texte brut pour l'instant).

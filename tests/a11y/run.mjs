@@ -198,6 +198,20 @@ const scenarios = (fixtures) => [
         },
     },
     {
+        name: 'Fiche projet (éditeur de note, mise en forme)',
+        admin: true,
+        run: async (page) => {
+            await page.goto(`${BASE_URL}/projets/${fixtures.projectId}`);
+            // The editor replaces the <textarea> once its (lazy) controller is loaded
+            await page.locator('.ProseMirror[role="textbox"]').click();
+            await page.getByRole('button', { name: 'Liste à puces' }).click();
+            await page.keyboard.type('Premier point');
+            await page.getByRole('button', { name: 'Gras' }).click();
+            await page.keyboard.type(' important');
+            await page.locator('.ProseMirror ul strong').waitFor();
+        },
+    },
+    {
         name: 'Fiche projet (modale suppression)',
         admin: true,
         run: async (page) => {
@@ -261,7 +275,7 @@ const scenarios = (fixtures) => [
         admin: true,
         run: async (page) => {
             await page.goto(`${BASE_URL}/projets/${fixtures.projectId}/notes/${fixtures.noteId}/modifier`);
-            await page.locator('#project_note_content').fill('');
+            await page.locator('.ProseMirror').fill('');
             await page.getByRole('button', { name: 'Enregistrer' }).click();
             await page.locator('#project_note_content_errors').waitFor();
         },
@@ -349,7 +363,9 @@ try {
                 ({ violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze());
             } catch (error) {
                 failures++;
-                console.log(`✗ ${label}: le scénario a échoué avant l’audit\n  ${error.message.split('\n')[0]}`);
+                console.log(
+                    `✗ ${label}: le scénario a échoué avant l’audit\n  ${error.message.split('\n').slice(0, 14).join('\n  ')}`,
+                );
                 await context.close();
                 continue;
             }
