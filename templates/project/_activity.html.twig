@@ -2,10 +2,13 @@
  # Project history, most recent first (ProjectActivity entries, see docs/projects.md).
  # Usage: {{ include('project/_activity.html.twig', {activities: activities}) }}
  #}
-<ol class="flex flex-col" data-test="project-activity">
+{# The 8 most recent events, then a button to unfold the others (show-more controller) #}
+<div data-controller="show-more" data-show-more-limit-value="8"
+     data-show-more-more-value="Voir tout ({count} de plus)" data-show-more-less-value="Réduire">
+<ol id="project-activity-list" class="flex flex-col" data-test="project-activity">
     {% for activity in activities %}
         {% set details = activity.details %}
-        <li class="flex gap-3 border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0" data-test="project-activity-item" data-type="{{ activity.type.value }}">
+        <li class="flex gap-3 border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0" data-test="project-activity-item" data-show-more-target="item" data-type="{{ activity.type.value }}">
             <span class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-control bg-tint text-primary-ink">
                 {{- ux_icon(activity.type.icon, {class: 'size-4', 'aria-hidden': 'true'}) -}}
             </span>
@@ -38,3 +41,10 @@
         <li class="text-sm text-ink-muted">Aucun événement enregistré.</li>
     {% endfor %}
 </ol>
+    <button type="button" hidden aria-expanded="false" aria-controls="project-activity-list" data-show-more-target="toggle" data-action="show-more#toggle"
+            class="mt-3 inline-flex cursor-pointer items-center gap-1 rounded-control text-sm font-semibold text-primary-ink underline-offset-4 hover:underline aria-expanded:[&_svg]:rotate-180 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            data-test="history-show-more">
+        {{- ux_icon('lucide:chevron-down', {class: 'size-4', 'aria-hidden': 'true'}) -}}
+        <span data-show-more-target="label"></span>
+    </button>
+</div>

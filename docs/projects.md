@@ -132,6 +132,9 @@ du plus récent au plus ancien :
 | Contact principal modifié | Nouveau contact principal, « ancien → nouveau », ou « X n'est plus contact principal » |
 | Note ajoutée / modifiée / supprimée | — (le contenu n'est pas copié) |
 
+Les 8 événements les plus récents sont affichés ; « Voir tout (N de plus) » déroule les autres
+(`assets/controllers/show_more_controller.js`, aussi utilisé pour l'historique du client).
+
 L'historique du **client** reçoit « Projet créé », « Projet archivé », « Projet désarchivé » et
 « Projet supprimé », avec le nom du projet. Les autres changements d'un projet ne modifient pas la
 date de dernière modification du client.
