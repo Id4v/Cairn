@@ -33,7 +33,9 @@
             {% for note in project.notes %}
                 {# Names the note in action labels: two notes of the same minute must stay distinguishable #}
                 {% set excerpt = note.excerpt %}
-                <li class="flex gap-3 border-t border-line py-4 first:border-t-0 last:pb-0" data-test="project-note">
+                <li class="border-t border-line py-4 first:border-t-0 last:pb-0" data-test="project-note">
+                    {# Edited in place: the pencil loads the edit form into this frame (page of its own without JavaScript) #}
+                    <turbo-frame id="note-{{ note.id }}" class="flex gap-3">
                     <article class="min-w-0 flex-1" aria-labelledby="note-{{ note.id }}-meta">
                         <p id="note-{{ note.id }}-meta" class="text-xs text-ink-muted">
                             <span class="font-semibold text-ink">{{ note.createdBy ? note.createdBy.email : 'Auteur inconnu' }}</span>
@@ -59,6 +61,7 @@
                             {{ ux_icon('lucide:trash-2', {class: 'size-4', 'aria-hidden': 'true'}) }}
                         </button>
                     </div>
+                    </turbo-frame>
 
                     {% embed '_dialog.html.twig' with {id: 'delete-note-' ~ note.id, title: 'Supprimer la note', described_by: 'delete-note-' ~ note.id ~ '-description'} %}
                         {% block dialog_body %}
