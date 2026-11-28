@@ -162,6 +162,7 @@ final class ProjectControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-type="renamed"]', '« Refonte » devient « Refonte du site »');
         self::assertSelectorTextContains('[data-type="status_changed"]', 'En discussion → En attente');
         self::assertSelectorExists('[data-type="description_updated"]');
+        self::assertSelectorExists('[data-controller="show-more"][data-show-more-limit-value="8"] [data-show-more-target="item"][data-type="renamed"]', 'Long histories are folded after 8 events.');
     }
 
     public function testTagsAreChosenOrCreatedOnTheFlyOnTheProjectPage(): void
