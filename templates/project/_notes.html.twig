@@ -1,6 +1,6 @@
 {#
- # Notes section of the project page: the form adding a note, then the notes, most recent first
- # (see docs/projects.md).
+ # Notes section of the project page: a timeline starting with the note composer, then the notes,
+ # most recent first (see docs/projects.md).
  # Usage: {{ include('project/_notes.html.twig', {project: project, note_form: form}) }}
  #}
 {% set focus_ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' %}
@@ -13,22 +13,47 @@
         {%- if project.notes is not empty %} <span class="text-sm font-normal text-ink-muted">({{ project.notes|length }})</span>{% endif %}
     </h2>
 
-    {{ form_start(note_form, {attr: {class: 'flex flex-col gap-3', novalidate: 'novalidate', 'data-test': 'project-note-form'}}) }}
-        {{ form_row(note_form.content) }}
-        <div class="flex justify-end">
-            <button type="submit"
-                    class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-semibold text-ink hover:bg-tint {{ transition }} {{ focus_ring }}">
-                {{ ux_icon('lucide:notebook-pen', {class: 'size-4', 'aria-hidden': 'true'}) }}
-                Ajouter la note
+    {#
+     # Composer, first item of the timeline: a dashed "Ajouter une note…" card that opens the form in
+     # place (note-composer controller). Without JavaScript, or after a validation error, the form is
+     # shown right away.
+     #}
+    {% set note_form_open = note_form.vars.submitted %}
+    <ol class="ml-4 border-l border-line pl-6" data-controller="note-composer"
+        data-note-composer-open-value="{{ note_form_open ? 'true' : 'false' }}">
+        <li class="relative">
+            <span class="absolute top-2 -left-10 flex size-8 items-center justify-center rounded-control border border-dashed border-line-strong bg-surface text-ink-muted" aria-hidden="true">
+                {{- ux_icon('lucide:plus', {class: 'size-4'}) -}}
+            </span>
+            <button type="button" hidden data-note-composer-target="trigger" data-action="note-composer#open" aria-expanded="false" aria-controls="note-composer-form"
+                    class="flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-card border border-dashed border-line-strong px-3 py-2.5 text-left text-ink-muted hover:border-primary hover:bg-tint hover:text-ink {{ transition }} {{ focus_ring }}"
+                    data-test="project-note-composer">
+                <span class="text-sm font-semibold">Ajouter une note…</span>
+                {%- if project.notes is empty %}
+                    <span class="text-xs" data-test="project-notes-empty">Aucune note pour l’instant. Note ici les échanges, les décisions et ce qui reste à faire.</span>
+                {%- endif %}
             </button>
-        </div>
-    {{ form_end(note_form) }}
+            <div id="note-composer-form" data-note-composer-target="form" data-action="keydown.esc->note-composer#close"
+                 class="rounded-card border border-line bg-surface p-3">
+                {{ form_start(note_form, {attr: {class: 'flex flex-col gap-3', novalidate: 'novalidate', 'data-test': 'project-note-form'}}) }}
+                    {{ form_row(note_form.content) }}
+                    <div class="flex justify-end gap-3">
+                        <button type="button" hidden data-note-composer-target="cancel" data-action="note-composer#close"
+                                class="inline-flex h-9 cursor-pointer items-center rounded-control px-3 text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+                            Annuler
+                        </button>
+                        <button type="submit"
+                                class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-semibold text-ink hover:bg-tint {{ transition }} {{ focus_ring }}">
+                            {{ ux_icon('lucide:notebook-pen', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                            Ajouter la note
+                        </button>
+                    </div>
+                {{ form_end(note_form) }}
+            </div>
+        </li>
+    </ol>
 
-    {% if project.notes is empty %}
-        <p class="mt-4 border-t border-line pt-4 text-sm text-ink-muted" data-test="project-notes-empty">
-            Aucune note pour l’instant. Note ici les échanges, les décisions et ce qui reste à faire.
-        </p>
-    {% else %}
+    {% if project.notes is not empty %}
         {#
          # Timeline: notes grouped by day (most recent first), each on a vertical line with its
          # author's initials. Actions show on hover or keyboard focus (always on touch screens).
@@ -40,7 +65,7 @@
         {% for note in project.notes %}
             {% set days = days|merge({('d' ~ note.createdAt|date('Y-m-d')): (days['d' ~ note.createdAt|date('Y-m-d')] ?? [])|merge([note])}) %}
         {% endfor %}
-        <div class="mt-6 flex flex-col gap-5" data-test="project-notes">
+        <div class="mt-5 flex flex-col gap-5" data-test="project-notes">
             {% for key, day_notes in days %}
                 {% set day = key|slice(1) %}
                 <section aria-labelledby="notes-day-{{ day }}">

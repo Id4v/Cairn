@@ -90,8 +90,9 @@ initiales de son auteur (tirées de son email : `jeanne.martin@…` donne « JM 
 le … par … » si elle a été changée. Une note longue est repliée, avec « Afficher la suite ». Les
 boutons Modifier et Supprimer apparaissent au survol ou au clavier (toujours sur écran tactile).
 
-- On ajoute une note en bas de la fiche (formulaire « Nouvelle note »), avec un **éditeur de texte
-  mis en forme** : gras, italique, liste à puces ou numérotée, citation, lien (barre d'outils ou
+- On ajoute une note depuis **la carte en pointillés « Ajouter une note… »** en tête du fil : un
+  clic (ou Entrée) l'ouvre sur place ; « Annuler » ou Échap la referme en gardant le brouillon.
+  La note s'écrit avec un **éditeur de texte mis en forme** : gras, italique, liste à puces ou numérotée, citation, lien (barre d'outils ou
   raccourcis Ctrl+B, Ctrl+I ; « - » ou « 1. » en début de ligne démarre une liste). Ctrl+Entrée
   enregistre.
 - **Modifier une note se fait sur place** : le crayon remplace la note par l'éditeur, au même
@@ -185,6 +186,11 @@ Migrations : `migrations/Version20261127200559.php` (projets, contacts, historiq
 `migrations/Version20261127201614.php` (notes), `migrations/Version20261127203924.php` (tags).
 
 ### Fil des notes
+
+Le fil commence par la carte d'ajout (`assets/controllers/note_composer_controller.js`) : le
+formulaire est déjà dans la page, le contrôleur le masque derrière la carte et l'affiche au clic,
+sans requête. Sans JavaScript, ou après une erreur de validation (valeur `open`), le formulaire est
+affiché directement. Sans note, la carte sert d'état vide.
 
 `templates/project/_notes.html.twig` regroupe les notes par jour de création (clé `d<Y-m-d>`, pour
 garder l'ordre des jours), avec un `<h3>` par jour (`format_datetime`, en français) et une liste

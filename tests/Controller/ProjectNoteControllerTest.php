@@ -46,6 +46,7 @@ final class ProjectNoteControllerTest extends WebTestCase
         $this->browser->loginUser($this->member);
         $this->browser->request('GET', $this->projectUrl());
         self::assertSelectorExists('[data-test="project-notes-empty"]');
+        self::assertSelectorExists('[data-controller="note-composer"][data-note-composer-open-value="false"] button[data-test="project-note-composer"][hidden]', 'The composer card is shown by JavaScript, the form stays usable without it.');
 
         $this->browser->submitForm('Ajouter la note', ['project_note[content]' => "Appel avec Jeanne.\nDevis à envoyer."]);
         self::assertResponseRedirects($this->projectUrl().'#notes');
@@ -122,6 +123,7 @@ final class ProjectNoteControllerTest extends WebTestCase
         $this->browser->submitForm('Ajouter la note', ['project_note[content]' => '   ']);
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('[data-note-composer-open-value="true"]', 'The composer stays open on the error.');
         self::assertSelectorTextSame('h1', 'Refonte');
         self::assertSelectorTextContains('#project_note_content_errors', 'Écris le contenu de la note.');
         self::assertCount(0, $this->notes());
