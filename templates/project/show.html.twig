@@ -75,7 +75,7 @@
                 {% endif %}
             </section>
 
-            {{ include('project/_contacts.html.twig', {project: project, add_contact_form: add_contact_form}) }}
+            {{ include('project/_contacts.html.twig', {project: project, add_contact_form: add_contact_form, contact_form: contact_form}) }}
 
             {{ include('project/_notes.html.twig', {project: project, note_form: note_form}) }}
         </div>

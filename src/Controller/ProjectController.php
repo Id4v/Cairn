@@ -3,6 +3,8 @@
 namespace App\Controller;
 
 use App\Entity\Client;
+use App\Entity\Contact;
+use App\Entity\ContactPhone;
 use App\Entity\Project;
 use App\Entity\ProjectNote;
 use App\Form\AddProjectContactType;
@@ -10,6 +12,7 @@ use App\Form\NewProjectType;
 use App\Form\ProjectNoteType;
 use App\Form\ProjectTagsType;
 use App\Form\ProjectType;
+use App\Form\QuickContactType;
 use App\Project\NewProject;
 use App\Project\ProjectFilter;
 use App\Repository\ClientRepository;
@@ -130,6 +133,38 @@ final class ProjectController extends AbstractController
         return $this->renderShow($project, noteForm: $form);
     }
 
+    /**
+     * Creates a contact of the client from the "Ajouter un contact" dialog of the project page and
+     * adds it to the project; on error, the page is rendered again with the dialog open.
+     */
+    #[Route('/{id}/contacts/creer', name: 'contact_create', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function createContact(Request $request, Project $project): Response
+    {
+        $client = $project->getClient();
+        $contact = new Contact($client);
+        $form = $this->createContactForm($project, $contact);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $phone = trim((string) $form->get('phone')->getData());
+            if ($phone !== '') {
+                $contact->addPhone((new ContactPhone())->setNumber($phone));
+            }
+            $client->getContacts()->add($contact);
+            $this->entityManager->persist($contact);
+            $project->addContact($contact);
+            if ($form->get('primary')->getData() === true) {
+                $project->setPrimaryContact($contact);
+            }
+            $this->entityManager->flush();
+            $this->addFlash('success', \sprintf('Contact %s ajouté au projet et au client %s.', $contact->getFullName(), $client->getName()));
+
+            return $this->redirect($this->generateUrl('project_show', ['id' => $project->getId()]).'#contacts', Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->renderShow($project, contactForm: $form);
+    }
+
     #[Route('/{id}/modifier', name: 'edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     public function edit(Request $request, Project $project): Response
     {
@@ -188,10 +223,11 @@ final class ProjectController extends AbstractController
      *
      * @param FormInterface<ProjectNote>|null $noteForm
      * @param FormInterface<Project>|null     $tagsForm
+     * @param FormInterface<Contact>|null     $contactForm
      */
-    private function renderShow(Project $project, ?FormInterface $noteForm = null, ?FormInterface $tagsForm = null): Response
+    private function renderShow(Project $project, ?FormInterface $noteForm = null, ?FormInterface $tagsForm = null, ?FormInterface $contactForm = null): Response
     {
-        $invalid = $noteForm !== null || $tagsForm !== null;
+        $invalid = $noteForm !== null || $tagsForm !== null || $contactForm !== null;
 
         return $this->render('project/show.html.twig', [
             'project' => $project,
@@ -202,7 +238,18 @@ final class ProjectController extends AbstractController
             ]),
             'note_form' => $noteForm ?? $this->createNoteForm(new ProjectNote($project)),
             'tags_form' => $tagsForm ?? $this->createTagsForm($project),
+            'contact_form' => $contactForm ?? $this->createContactForm($project, new Contact($project->getClient())),
         ], new Response(status: $invalid ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * @return FormInterface<Contact>
+     */
+    private function createContactForm(Project $project, Contact $contact): FormInterface
+    {
+        return $this->createForm(QuickContactType::class, $contact, [
+            'action' => $this->generateUrl('project_contact_create', ['id' => $project->getId()]),
+        ]);
     }
 
     /**

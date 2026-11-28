@@ -3,10 +3,8 @@
 namespace App\Controller;
 
 use App\Entity\Contact;
-use App\Entity\ContactPhone;
 use App\Entity\Project;
 use App\Form\AddProjectContactType;
-use App\Form\ContactType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,8 +17,8 @@ use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 /**
  * Contacts of a project, chosen among the contacts of its client, open to every logged-in user.
- * A contact created here is a contact of the client, added to the project. The history is recorded
- * by App\Doctrine\ProjectAuditListener (and ClientAuditListener for the new contact) on flush.
+ * Contacts are created from the project page by ProjectController::createContact(). The history is
+ * recorded by App\Doctrine\ProjectAuditListener on flush.
  */
 #[Route('/projets/{projectId}/contacts', name: 'project_contact_', requirements: ['projectId' => '\d+'])]
 final class ProjectContactController extends AbstractController
@@ -48,46 +46,6 @@ final class ProjectContactController extends AbstractController
         $this->addFlash('success', \sprintf('Contact %s ajouté au projet.', $contact->getFullName()));
 
         return $this->redirectToProject($project);
-    }
-
-    /**
-     * Creates a contact of the client and adds it to the project in one go.
-     */
-    #[Route('/nouveau', name: 'new', methods: ['GET', 'POST'])]
-    public function new(Request $request, #[MapEntity(id: 'projectId')] Project $project): Response
-    {
-        $client = $project->getClient();
-        $contact = new Contact($client);
-        // One empty row, so the first number can be typed without JavaScript
-        $contact->addPhone(new ContactPhone());
-
-        $form = $this->createForm(ContactType::class, $contact, [
-            'primary_label' => 'Contact principal du projet',
-            'primary_help' => 'La personne à joindre en premier pour ce projet. Cocher ici remplace l’actuelle.',
-        ]);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $this->entityManager->persist($contact);
-            $project->addContact($contact);
-            if ($form->get('primary')->getData() === true) {
-                $project->setPrimaryContact($contact);
-            }
-            $this->entityManager->flush();
-            $this->addFlash('success', \sprintf('Contact %s ajouté au projet et au client %s.', $contact->getFullName(), $client->getName()));
-
-            return $this->redirectToProject($project);
-        }
-
-        return $this->render('contact/form.html.twig', [
-            'client' => $client,
-            'contact' => $contact,
-            'form' => $form,
-            'back_url' => $this->generateUrl('project_show', ['id' => $project->getId()]).'#contacts',
-            'back_label' => $project->getName(),
-            'intro' => \sprintf('La personne est ajoutée aux contacts du client %s, puis au projet.', $client->getName()),
-            'submit_label' => 'Ajouter au projet',
-        ]);
     }
 
     /**

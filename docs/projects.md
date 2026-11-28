@@ -68,12 +68,18 @@ et retrouver les projets.
 
 ### Contacts du projet
 
-Les contacts d'un projet sont des [contacts du client](contacts.md) :
+Les contacts d'un projet sont des [contacts du client](contacts.md). Tout passe par le bouton
+**« Ajouter un contact »**, qui ouvre une fenêtre :
 
-- **Ajouter au projet** : la liste propose les personnes **en poste** chez le client qui ne sont pas
-  encore sur le projet.
-- **Nouveau contact** : crée le contact chez le client et l'ajoute au projet dans la foulée (avec
-  la case « Contact principal du projet »).
+- **Chercher** : la liste montre les personnes **en poste** chez le client qui ne sont pas encore
+  sur le projet (nom, fonction, email). Taper filtre la liste (nom, prénom, fonction ou email, sans
+  tenir compte des accents) ; un clic, ou Entrée pour le premier résultat, ajoute la personne au
+  projet et ferme la fenêtre.
+- **Créer** : « Créer « … » comme nouveau contact » (ou Entrée quand rien ne correspond) passe à un
+  formulaire court, prénom et nom repris de la recherche : fonction, email, un téléphone, case
+  « Contact principal du projet ». Le contact est créé chez le client et ajouté au projet. Les
+  autres numéros s'ajoutent sur sa fiche. « Retour » revient à la recherche ; en cas d'erreur, la
+  fenêtre se rouvre sur le formulaire.
 - **Retirer du projet** (icône) : la personne reste dans les contacts du client.
 - **Modifier** (crayon) : ouvre le formulaire du contact, sur la fiche client.
 - **Contact principal du projet** : un au plus, choisi avec l'étoile parmi les contacts du projet en
@@ -310,7 +316,7 @@ fenêtre de suppression de la fiche client l'explique au lieu de proposer la sup
 | `project_note_edit` | GET, POST | `/projets/{projectId}/notes/{id}/modifier` | Modification d'une note |
 | `project_note_delete` | POST | `/projets/{projectId}/notes/{id}/supprimer` | Suppression d'une note |
 | `project_contact_add` | POST | `/projets/{projectId}/contacts` | Ajout d'un contact du client |
-| `project_contact_new` | GET, POST | `/projets/{projectId}/contacts/nouveau` | Création d'un contact du client, ajouté au projet |
+| `project_contact_create` | POST | `/projets/{id}/contacts/creer` | Création d'un contact du client depuis la fenêtre, ajouté au projet ; en cas d'erreur, la fiche est réaffichée fenêtre ouverte (422) |
 | `project_contact_toggle_primary` | POST | `/projets/{projectId}/contacts/{id}/principal` | Contact principal du projet |
 | `project_contact_remove` | POST | `/projets/{projectId}/contacts/{id}/retirer` | Retrait du projet |
 
@@ -324,7 +330,9 @@ projet donne une 404.
 |---|---|
 | `src/Form/NewProjectType.php` | Création rapide : nom, client (sauf option `fixed_client`), statut |
 | `src/Form/ProjectType.php` | Modification : nom, statut, description |
-| `src/Form/AddProjectContactType.php` | Choix d'un contact en poste du client, absent du projet |
+| `src/Form/AddProjectContactType.php` | Contacts en poste du client absents du projet (boutons de la fenêtre, valeur = id) |
+| `src/Form/QuickContactType.php` | Création courte d'un contact (un téléphone, case contact principal) |
+| `assets/controllers/contact_picker_controller.js` | Fenêtre « Ajouter un contact » : filtre, étapes recherche et création |
 | `src/Form/ProjectNoteType.php` | Contenu d'une note |
 | `src/Form/TagsType.php`, `ProjectTagsType.php` | Champ de tags à suggestions, formulaire des tags de la fiche |
 | `src/Form/ContactType.php` | Réutilisé, avec les options `primary_label` et `primary_help` |
@@ -336,7 +344,7 @@ projet donne une 404.
 | `templates/project/_tags.html.twig`, `_tags_form.html.twig` | Tags en liens vers la liste filtrée, carte « Tags » de la fiche |
 | `templates/project/edit.html.twig`, `note_edit.html.twig` | Modification du projet, d'une note |
 | `templates/client/_projects.html.twig` | Section « Projets » de la fiche client |
-| `templates/contact/form.html.twig` | Formulaire de contact, avec `back_url`, `back_label`, `intro`, `submit_label` pour le parcours projet |
+| `templates/contact/form.html.twig` | Formulaire complet d’un contact (fiche client), paramétrable : `back_url`, `back_label`, `intro`, `submit_label` |
 
 Les boutons d'action d'une note sont nommés par le début de son texte (« Modifier la note
 « Appel avec Jeanne. » ») : deux notes écrites la même minute restent distinguables au lecteur
@@ -349,7 +357,7 @@ d'écran.
 | `tests/Entity/ProjectTest.php` | Valeurs par défaut, archivage, règles des contacts et du contact principal, tri, noms de tags |
 | `tests/Doctrine/ProjectAuditListenerTest.php` | Audit, chaque événement, ordre des événements de contact, historique du client, suppression, refus SQL de supprimer un client avec projets |
 | `tests/Controller/ProjectControllerTest.php` | Liste et filtres (dont tag et recherche par tag), création (liste et fiche client), erreurs, modification, tags (existants, créés, doublons, trop longs), archivage, CSRF, droits de suppression |
-| `tests/Controller/ProjectContactControllerTest.php` | Contacts proposés, contact d'un autre client refusé, création depuis le projet, contact principal, retrait, 404, suppression d'un contact |
+| `tests/Controller/ProjectContactControllerTest.php` | Contacts proposés dans la fenêtre, contact d'un autre client refusé, création depuis la fenêtre et erreurs, contact principal, retrait, 404, suppression d'un contact |
 | `tests/Controller/ProjectNoteControllerTest.php` | Ajout, erreur, modification sur place (Turbo Frame), HTML conservé et nettoyé, texte brut sans JavaScript, éditeur vide, modification signée, suppression, note d'un autre projet (404), cascade |
 | `tests/Text/RichTextTest.php` | Texte brut ↔ HTML |
 | `tests/Controller/ClientControllerTest.php` | Section « Projets » de la fiche client, suppression refusée |

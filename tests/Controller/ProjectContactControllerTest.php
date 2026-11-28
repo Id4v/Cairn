@@ -46,10 +46,14 @@ final class ProjectContactControllerTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/projets/'.$project->getId());
 
-        self::assertSame(['Jeanne Martin'], $crawler->filter('#add_project_contact_contact option[value!=""]')->each(static fn (Crawler $option): string => $option->text()));
+        self::assertSelectorExists('button[commandfor="add-contact-dialog"]', 'A single "Ajouter un contact" entry.');
+        $candidates = $crawler->filter('#add-contact-dialog [data-test="project-contact-candidate"]');
+        self::assertSame(['Jeanne Martin'], $candidates->each(static fn (Crawler $button): string => $button->filter('span')->first()->text()));
+        self::assertSame('jeanne martin', $crawler->filter('[data-contact-picker-target="item"]')->attr('data-search'), 'Searched by name, job title and email.');
         self::assertSame(['Paul Bernard'], $this->names($crawler));
 
-        $this->browser->submitForm('Ajouter au projet', ['add_project_contact[contact]' => (string) $jeanne->getId()]);
+        // A click on the contact submits it
+        $this->browser->submit($candidates->form());
 
         self::assertResponseRedirects('/projets/'.$project->getId().'#contacts');
         $crawler = $this->browser->followRedirect();
@@ -68,7 +72,7 @@ final class ProjectContactControllerTest extends WebTestCase
         $this->browser->loginUser($this->member);
         $this->browser->request('GET', '/projets/'.$project->getId());
 
-        $form = $this->browser->getCrawler()->selectButton('Ajouter au projet')->form();
+        $form = $this->browser->getCrawler()->filter('[data-test="project-contact-candidate"]')->form();
         $values = $form->getPhpValues();
         // Not one of the offered choices: forged by hand
         $values['add_project_contact']['contact'] = (string) $stranger->getId();
@@ -80,29 +84,28 @@ final class ProjectContactControllerTest extends WebTestCase
         self::assertCount(0, self::reloadProject($project)?->getContacts() ?? []);
     }
 
-    public function testCreateAContactFromTheProjectAddsItToTheClient(): void
+    public function testCreateAContactFromTheDialogAddsItToTheClient(): void
     {
         $client = self::persistClient('Acme');
         $project = self::persistProject($client, 'Refonte');
         $this->browser->loginUser($this->member);
-        $crawler = $this->browser->request('GET', '/projets/'.$project->getId());
+        $this->browser->request('GET', '/projets/'.$project->getId());
         self::assertSelectorTextContains('[data-test="project-contact-no-candidate"]', 'Acme n’a pas encore de contact.');
-
-        $this->browser->click($crawler->selectLink('Nouveau contact')->link());
-        self::assertSelectorTextContains('[data-test="contact-form-intro"]', 'ajoutée aux contacts du client Acme, puis au projet');
-        self::assertSelectorTextContains('label[for="contact_primary"]', 'Contact principal du projet');
-        self::assertSelectorExists('a[href="/projets/'.$project->getId().'#contacts"]', 'Back to the project.');
+        self::assertSelectorExists('dialog#add-contact-dialog[data-dialog-open-value="false"] [data-test="project-contact-create"]');
 
         $this->browser->submitForm('Ajouter au projet', [
-            'contact[firstName]' => 'Jeanne',
-            'contact[lastName]' => 'Martin',
-            'contact[primary]' => true,
+            'quick_contact[firstName]' => 'Jeanne',
+            'quick_contact[lastName]' => 'Martin',
+            'quick_contact[jobTitle]' => 'Directrice',
+            'quick_contact[phone]' => '06 12 34 56 78',
+            'quick_contact[primary]' => true,
         ]);
 
         self::assertResponseRedirects('/projets/'.$project->getId().'#contacts');
         $this->browser->followRedirect();
         self::assertSelectorTextContains('[data-flash-type="success"]', 'Contact Jeanne Martin ajouté au projet et au client Acme.');
         self::assertSelectorTextContains('[data-test="project-contact-row"]', 'Contact principal');
+        self::assertSelectorTextContains('[data-test="project-contact-row"]', '06 12 34 56 78');
 
         $reloaded = self::reloadProject($project) ?? self::fail('The project still exists.');
         self::assertSame('Jeanne Martin', $reloaded->getPrimaryContact()?->getFullName());
@@ -111,17 +114,20 @@ final class ProjectContactControllerTest extends WebTestCase
         self::assertSame(ProjectActivityType::PrimaryContactChanged, self::projectActivitiesOf($project)[2]->getType());
     }
 
-    public function testCreationErrorsStayOnTheForm(): void
+    public function testCreationErrorsReopenTheDialogOnTheForm(): void
     {
         $project = self::persistProject(self::persistClient('Acme'), 'Refonte');
         $this->browser->loginUser($this->member);
-        $this->browser->request('GET', '/projets/'.$project->getId().'/contacts/nouveau');
+        $this->browser->request('GET', '/projets/'.$project->getId());
 
-        $this->browser->submitForm('Ajouter au projet', ['contact[lastName]' => '', 'contact[status]' => 'left', 'contact[primary]' => true]);
+        $this->browser->submitForm('Ajouter au projet', ['quick_contact[lastName]' => '', 'quick_contact[email]' => 'pas-un-email', 'quick_contact[phone]' => 'appelle-moi']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('#contact_lastName_errors', 'Indique le nom du contact.');
-        self::assertSelectorTextContains('#contact_primary_errors', 'ne peut pas être le contact principal');
+        self::assertSelectorExists('dialog#add-contact-dialog[data-dialog-open-value="true"] [data-contact-picker-step-value="create"]');
+        self::assertSelectorTextContains('#quick_contact_lastName_errors', 'Indique le nom du contact.');
+        self::assertSelectorTextContains('#quick_contact_email_errors', 'Cette adresse email n’est pas valide.');
+        self::assertSelectorExists('#quick_contact_phone_errors');
+        self::assertCount(0, self::reloadProject($project)?->getClient()->getContacts() ?? []);
     }
 
     public function testTogglePrimaryAndRemove(): void
