@@ -158,6 +158,31 @@ final class ProjectNoteControllerTest extends WebTestCase
         self::assertSame('member@example.com', $reloaded->getUpdatedBy()?->getEmail());
     }
 
+    public function testANoteIsEditedInPlaceThroughItsTurboFrame(): void
+    {
+        $this->browser->loginUser($this->member);
+        $this->browser->request('GET', $this->projectUrl());
+        $this->browser->submitForm('Ajouter la note', ['project_note[content]' => 'Premier jet.']);
+        $note = $this->notes()[0];
+        $frame = 'note-'.$note->getId();
+        $crawler = $this->browser->request('GET', $this->projectUrl());
+        self::assertSelectorExists('turbo-frame#'.$frame.' a[aria-label^="Modifier la note"]', 'The pencil is inside the frame of the note.');
+
+        // As Turbo loads it into the frame
+        $crawler = $this->browser->request('GET', $crawler->filter('turbo-frame#'.$frame.' a[aria-label^="Modifier la note"]')->attr('href') ?? '', server: ['HTTP_TURBO_FRAME' => $frame]);
+        self::assertSelectorExists('turbo-frame#'.$frame.' form [data-controller="rich-text"]');
+        self::assertSelectorTextSame('turbo-frame#'.$frame.' label', 'Modifier la note');
+        self::assertSelectorExists('turbo-frame#'.$frame.' form[action="/projets/'.$this->project->getId().'/notes/'.$note->getId().'/modifier"]', 'Posts to the note, not to the page holding the frame.');
+
+        $form = $crawler->filter('turbo-frame#'.$frame)->selectButton('Enregistrer')->form(['project_note[content]' => '<p>Version relue.</p>']);
+        $this->browser->submit($form, serverParameters: ['HTTP_TURBO_FRAME' => $frame]);
+        self::assertResponseRedirects($this->projectUrl().'#notes');
+
+        $this->browser->followRedirect();
+        self::assertSelectorTextSame('turbo-frame#'.$frame.' [data-test="project-note-content"]', 'Version relue.', 'The project page holds the updated frame.');
+        self::assertSelectorNotExists('[data-flash-type="success"]', 'No flash consumed by a frame request.');
+    }
+
     public function testDeleteANoteAfterConfirmation(): void
     {
         $this->browser->loginUser($this->member);

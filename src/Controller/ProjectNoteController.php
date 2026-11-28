@@ -30,12 +30,22 @@ final class ProjectNoteController extends AbstractController
         Request $request,
         #[MapEntity(expr: 'repository.findOneBy({"id": id, "project": projectId})')] ProjectNote $note,
     ): Response {
-        $form = $this->createForm(ProjectNoteType::class, $note, ['content_label' => 'Note', 'rows' => 10]);
+        // In place on the project page (Turbo Frame), or on a page of its own without JavaScript
+        $inFrame = $request->headers->has('Turbo-Frame');
+        $form = $this->createForm(ProjectNoteType::class, $note, [
+            'content_label' => $inFrame ? 'Modifier la note' : 'Note',
+            'rows' => $inFrame ? 5 : 10,
+            // Explicit: inside the frame, a form without action would post to the project page
+            'action' => $this->generateUrl('project_note_edit', ['projectId' => $note->getProject()->getId(), 'id' => $note->getId()]),
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->entityManager->flush();
-            $this->addFlash('success', 'Note enregistrée.');
+            // A frame only keeps the note from the page it loads: a flash would be consumed unseen
+            if (!$inFrame) {
+                $this->addFlash('success', 'Note enregistrée.');
+            }
 
             return $this->redirectToNotes($note);
         }

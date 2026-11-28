@@ -90,6 +90,9 @@ ancienne. Chacune affiche son auteur et sa date, et « Modifiée le … par … 
   mis en forme** : gras, italique, liste à puces ou numérotée, citation, lien (barre d'outils ou
   raccourcis Ctrl+B, Ctrl+I ; « - » ou « 1. » en début de ligne démarre une liste). Ctrl+Entrée
   enregistre.
+- **Modifier une note se fait sur place** : le crayon remplace la note par l'éditeur, au même
+  endroit de la fiche ; « Enregistrer » (ou Ctrl+Entrée) et « Annuler » la réaffichent sans quitter
+  la page. Sans JavaScript, le crayon mène à une page dédiée.
 - Tout utilisateur connecté modifie ou supprime n'importe quelle note ; la modification est signée
   du nom de la personne qui l'a faite, l'auteur d'origine reste affiché.
 - La suppression demande une confirmation et est définitive. L'historique du projet en garde la
@@ -176,6 +179,16 @@ ne peut pas exister sans client, il est construit une fois le formulaire valide.
 
 Migrations : `migrations/Version20261127200559.php` (projets, contacts, historique),
 `migrations/Version20261127201614.php` (notes), `migrations/Version20261127203924.php` (tags).
+
+### Modification sur place (Turbo Frame)
+
+Chaque note de la fiche est dans un `<turbo-frame id="note-{id}">` (`_notes.html.twig`), et la page
+de modification (`note_edit.html.twig`, route `project_note_edit`) place son formulaire dans un
+frame du même id. Turbo charge donc le formulaire à la place de la note ; après l'enregistrement,
+la redirection vers la fiche fournit le frame à jour. Le formulaire a une `action` explicite (sans
+elle, il posterait vers l'URL de la fiche) ; dans un frame (en-tête `Turbo-Frame`), il est plus
+compact et n'ajoute pas de message flash, qui serait consommé sans être vu. Seule la note est
+rafraîchie : l'historique de la fiche se met à jour au prochain chargement.
 
 ### Éditeur des notes (Tiptap)
 
@@ -316,7 +329,7 @@ d'écran.
 | `tests/Doctrine/ProjectAuditListenerTest.php` | Audit, chaque événement, ordre des événements de contact, historique du client, suppression, refus SQL de supprimer un client avec projets |
 | `tests/Controller/ProjectControllerTest.php` | Liste et filtres (dont tag et recherche par tag), création (liste et fiche client), erreurs, modification, tags (existants, créés, doublons, trop longs), archivage, CSRF, droits de suppression |
 | `tests/Controller/ProjectContactControllerTest.php` | Contacts proposés, contact d'un autre client refusé, création depuis le projet, contact principal, retrait, 404, suppression d'un contact |
-| `tests/Controller/ProjectNoteControllerTest.php` | Ajout, erreur, HTML conservé et nettoyé, texte brut sans JavaScript, éditeur vide, modification signée, suppression, note d'un autre projet (404), cascade |
+| `tests/Controller/ProjectNoteControllerTest.php` | Ajout, erreur, modification sur place (Turbo Frame), HTML conservé et nettoyé, texte brut sans JavaScript, éditeur vide, modification signée, suppression, note d'un autre projet (404), cascade |
 | `tests/Text/RichTextTest.php` | Texte brut ↔ HTML |
 | `tests/Controller/ClientControllerTest.php` | Section « Projets » de la fiche client, suppression refusée |
 | `tests/a11y/run.mjs` | Liste (dont filtre par tag), fiche (pleine et vide), suggestions et création de tag, fenêtres, erreurs, formulaires contact et note |

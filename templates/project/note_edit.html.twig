@@ -15,27 +15,33 @@
 {% endblock %}
 
 {% block content %}
-    {{ form_start(form, {attr: {class: 'flex max-w-3xl flex-col gap-6', novalidate: 'novalidate'}}) }}
-        <section aria-labelledby="note-form-title" class="rounded-card border border-line bg-surface p-5">
-            <h2 id="note-form-title" class="text-lg font-semibold">Note</h2>
-            <p class="mt-1 mb-4 text-xs text-ink-muted">
-                Écrite le {{ note.createdAt|date('d/m/Y à H:i') }}{% if note.createdBy %} par {{ note.createdBy.email }}{% endif %}.
-                Ta modification sera signée de ton nom.
-            </p>
-            {{ form_errors(form) }}
-            {{ form_row(form.content, {attr: {autofocus: 'autofocus'}}) }}
-        </section>
+    <section aria-labelledby="note-form-title" class="max-w-3xl rounded-card border border-line bg-surface p-5">
+        <h2 id="note-form-title" class="text-lg font-semibold">Note</h2>
+        <p class="mt-1 mb-4 text-xs text-ink-muted">
+            Écrite le {{ note.createdAt|date('d/m/Y à H:i') }}{% if note.createdBy %} par {{ note.createdBy.email }}{% endif %}.
+            Ta modification sera signée de ton nom.
+        </p>
 
-        <div class="flex flex-wrap justify-end gap-3">
-            <a href="{{ path('project_show', {id: project.id}) }}#notes"
-               class="inline-flex h-9 items-center rounded-control px-3 text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
-                Annuler
-            </a>
-            <button type="submit"
-                    class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover {{ transition }} {{ focus_ring }}">
-                {{ ux_icon('lucide:check', {class: 'size-4', 'aria-hidden': 'true'}) }}
-                Enregistrer
-            </button>
-        </div>
-    {{ form_end(form) }}
+        {#
+         # Same frame as the note on the project page: there, the pencil swaps the note for this form,
+         # and saving or cancelling loads the project page, whose frame shows the note again.
+         #}
+        <turbo-frame id="note-{{ note.id }}">
+            {{ form_start(form, {attr: {class: 'flex w-full flex-col gap-3', novalidate: 'novalidate', 'data-test': 'note-edit-form'}}) }}
+                {{ form_errors(form) }}
+                {{ form_row(form.content, {attr: {autofocus: 'autofocus'}}) }}
+                <div class="flex flex-wrap justify-end gap-3">
+                    <a href="{{ path('project_show', {id: project.id}) }}#notes"
+                       class="inline-flex h-9 items-center rounded-control px-3 text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+                        Annuler
+                    </a>
+                    <button type="submit"
+                            class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover {{ transition }} {{ focus_ring }}">
+                        {{ ux_icon('lucide:check', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                        Enregistrer
+                    </button>
+                </div>
+            {{ form_end(form) }}
+        </turbo-frame>
+    </section>
 {% endblock %}
