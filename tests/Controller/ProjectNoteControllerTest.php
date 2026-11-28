@@ -57,6 +57,8 @@ final class ProjectNoteControllerTest extends WebTestCase
         self::assertSame(['Devis envoyé.', "Appel avec Jeanne.\nDevis à envoyer."], $crawler->filter('[data-test="project-note-content"]')->each(static fn ($node): string => $node->text(normalizeWhitespace: false)));
         self::assertSelectorTextContains('[data-test="project-note"]', 'member@example.com');
         self::assertSelectorNotExists('[data-test="project-note-edited"]');
+        self::assertSelectorTextSame('[data-test="project-notes-day"]', 'Aujourd’hui', 'Notes are grouped by day.');
+        self::assertSelectorTextSame('[data-test="project-note-initials"]', 'ME', 'Initials of member@example.com.');
         self::assertSame(
             ['Modifier la note « Devis envoyé. »', 'Modifier la note « Appel avec Jeanne. »'],
             $crawler->filter('a[aria-label^="Modifier la note"]')->each(static fn ($link): string => (string) $link->attr('aria-label')),

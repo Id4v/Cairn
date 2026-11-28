@@ -29,62 +29,101 @@
             Aucune note pour l’instant. Note ici les échanges, les décisions et ce qui reste à faire.
         </p>
     {% else %}
-        <ol class="mt-4 flex flex-col border-t border-line" data-test="project-notes">
-            {% for note in project.notes %}
-                {# Names the note in action labels: two notes of the same minute must stay distinguishable #}
-                {% set excerpt = note.excerpt %}
-                <li class="border-t border-line py-4 first:border-t-0 last:pb-0" data-test="project-note">
-                    {# Edited in place: the pencil loads the edit form into this frame (page of its own without JavaScript) #}
-                    <turbo-frame id="note-{{ note.id }}" class="flex gap-3">
-                    <article class="min-w-0 flex-1" aria-labelledby="note-{{ note.id }}-meta">
-                        <p id="note-{{ note.id }}-meta" class="text-xs text-ink-muted">
-                            <span class="font-semibold text-ink">{{ note.createdBy ? note.createdBy.email : 'Auteur inconnu' }}</span>
-                            · <time datetime="{{ note.createdAt|date('c') }}">{{ note.createdAt|date('d/m/Y à H:i') }}</time>
-                        </p>
-                        <div class="rich-text mt-1.5 text-sm break-words" data-test="project-note-content">{{ note.content|sanitize_html('app.rich_text') }}</div>
-                        {% if note.edited %}
-                            <p class="mt-1.5 text-xs text-ink-muted" data-test="project-note-edited">
-                                Modifiée le <time datetime="{{ note.updatedAt|date('c') }}">{{ note.updatedAt|date('d/m/Y à H:i') }}</time>
-                                {%- if note.updatedBy %} par {{ note.updatedBy.email }}{% endif %}
-                            </p>
-                        {% endif %}
-                    </article>
-                    <div class="flex shrink-0 items-start gap-1">
-                        <a href="{{ path('project_note_edit', {projectId: project.id, id: note.id}) }}"
-                           aria-label="Modifier la note « {{ excerpt }} »" title="Modifier la note"
-                           class="{{ icon_button }} text-ink-muted hover:bg-tint hover:text-ink">
-                            {{ ux_icon('lucide:pencil', {class: 'size-4', 'aria-hidden': 'true'}) }}
-                        </a>
-                        <button type="button" commandfor="delete-note-{{ note.id }}" command="show-modal"
-                                aria-label="Supprimer la note « {{ excerpt }} »" title="Supprimer la note"
-                                class="{{ icon_button }} text-danger hover:bg-danger-soft">
-                            {{ ux_icon('lucide:trash-2', {class: 'size-4', 'aria-hidden': 'true'}) }}
-                        </button>
-                    </div>
-                    </turbo-frame>
+        {#
+         # Timeline: notes grouped by day (most recent first), each on a vertical line with its
+         # author's initials. Actions show on hover or keyboard focus (always on touch screens).
+         #}
+        {% set today = 'now'|date('Y-m-d') %}
+        {% set yesterday = '-1 day'|date('Y-m-d') %}
+        {% set this_year = 'now'|date('Y') %}
+        {% set days = {} %}
+        {% for note in project.notes %}
+            {% set days = days|merge({('d' ~ note.createdAt|date('Y-m-d')): (days['d' ~ note.createdAt|date('Y-m-d')] ?? [])|merge([note])}) %}
+        {% endfor %}
+        <div class="mt-6 flex flex-col gap-5" data-test="project-notes">
+            {% for key, day_notes in days %}
+                {% set day = key|slice(1) %}
+                <section aria-labelledby="notes-day-{{ day }}">
+                    <h3 id="notes-day-{{ day }}" class="mb-3 text-xs font-semibold text-ink-muted" data-test="project-notes-day">
+                        {%- if day == today %}Aujourd’hui
+                        {%- elseif day == yesterday %}Hier
+                        {%- else %}{{ day|format_datetime(pattern: day|date('Y') == this_year ? 'd MMMM' : 'd MMMM y', locale: 'fr')|capitalize }}{% endif -%}
+                    </h3>
+                    <ol class="ml-4 flex flex-col gap-4 border-l border-line pl-6">
+                        {% for note in day_notes %}
+                            {# Names the note in action labels: two notes of the same minute must stay distinguishable #}
+                            {% set excerpt = note.excerpt %}
+                            {% set author = note.createdBy ? note.createdBy.email : null %}
+                            <li class="group relative" data-test="project-note">
+                                <span class="absolute top-2 -left-10 flex size-8 items-center justify-center rounded-control border border-line bg-tint text-xs font-bold text-primary-ink"
+                                      aria-hidden="true" data-test="project-note-initials">
+                                    {%- if author -%}
+                                        {%- set parts = (author|split('@')|first)|split('.')|filter(part => part != '') -%}
+                                        {{- parts|length > 1 ? (parts|first|first ~ parts|last|first)|upper : (parts|first|slice(0, 2))|upper -}}
+                                    {%- else -%}?{%- endif -%}
+                                </span>
+                                {# Edited in place: the pencil loads the edit form into this frame (page of its own without JavaScript) #}
+                                <turbo-frame id="note-{{ note.id }}" class="block rounded-card border border-line bg-surface p-3">
+                                    <div class="flex items-start gap-3">
+                                        <p id="note-{{ note.id }}-meta" class="min-w-0 flex-1 text-xs text-ink-muted">
+                                            <span class="font-semibold text-ink">{{ author ?? 'Auteur inconnu' }}</span>
+                                            · <time datetime="{{ note.createdAt|date('c') }}">{{ note.createdAt|date('H:i') }}</time>
+                                            {%- if note.edited %}
+                                                <span data-test="project-note-edited"> · modifiée le <time datetime="{{ note.updatedAt|date('c') }}">{{ note.updatedAt|date('d/m/Y à H:i') }}</time>
+                                                {%- if note.updatedBy %} par {{ note.updatedBy.email }}{% endif %}</span>
+                                            {%- endif %}
+                                        </p>
+                                        <div class="-mt-1.5 -mr-1.5 flex shrink-0 gap-1 transition-opacity duration-150 motion-reduce:transition-none [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+                                            <a href="{{ path('project_note_edit', {projectId: project.id, id: note.id}) }}"
+                                               aria-label="Modifier la note « {{ excerpt }} »" title="Modifier la note"
+                                               class="{{ icon_button }} text-ink-muted hover:bg-tint hover:text-ink">
+                                                {{ ux_icon('lucide:pencil', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                                            </a>
+                                            <button type="button" commandfor="delete-note-{{ note.id }}" command="show-modal"
+                                                    aria-label="Supprimer la note « {{ excerpt }} »" title="Supprimer la note"
+                                                    class="{{ icon_button }} text-danger hover:bg-danger-soft">
+                                                {{ ux_icon('lucide:trash-2', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                                            </button>
+                                        </div>
+                                    </div>
+                                    {# Long notes are folded (collapsible controller): the whole text stays in the page #}
+                                    <div data-controller="collapsible" data-collapsible-max-height-value="240">
+                                        <div class="rich-text mt-1.5 overflow-hidden text-sm break-words" id="note-{{ note.id }}-content"
+                                             data-collapsible-target="content" data-test="project-note-content">{{ note.content|sanitize_html('app.rich_text') }}</div>
+                                        <button type="button" hidden aria-controls="note-{{ note.id }}-content" aria-expanded="false"
+                                                data-collapsible-target="toggle" data-action="collapsible#toggle"
+                                                class="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-control text-sm font-semibold text-primary-ink underline-offset-4 hover:underline {{ focus_ring }}">
+                                            {{- ux_icon('lucide:chevron-down', {class: 'size-4', 'aria-hidden': 'true', 'data-collapsible-target': 'icon'}) -}}
+                                            <span data-collapsible-target="label">Afficher la suite</span>
+                                        </button>
+                                    </div>
+                                </turbo-frame>
 
-                    {% embed '_dialog.html.twig' with {id: 'delete-note-' ~ note.id, title: 'Supprimer la note', described_by: 'delete-note-' ~ note.id ~ '-description'} %}
-                        {% block dialog_body %}
-                            <p id="delete-note-{{ note.id }}-description" class="text-sm">
-                                La note « {{ excerpt }} » du {{ note.createdAt|date('d/m/Y à H:i') }} sera supprimée définitivement.
-                                L’historique du projet garde seulement la trace de la suppression.
-                            </p>
-                            <form method="post" action="{{ path('project_note_delete', {projectId: project.id, id: note.id}) }}" class="mt-6 flex flex-wrap justify-end gap-3">
-                                <input type="hidden" name="_token" value="{{ csrf_token('project-note-delete-' ~ note.id) }}">
-                                <button type="button" commandfor="delete-note-{{ note.id }}" command="close"
-                                        class="inline-flex h-9 cursor-pointer items-center rounded-control px-3 text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
-                                    Annuler
-                                </button>
-                                <button type="submit"
-                                        class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-semibold text-danger hover:bg-danger-soft {{ transition }} {{ focus_ring }}">
-                                    {{ ux_icon('lucide:trash-2', {class: 'size-4', 'aria-hidden': 'true'}) }}
-                                    Supprimer la note
-                                </button>
-                            </form>
-                        {% endblock %}
-                    {% endembed %}
-                </li>
+                                {% embed '_dialog.html.twig' with {id: 'delete-note-' ~ note.id, title: 'Supprimer la note', described_by: 'delete-note-' ~ note.id ~ '-description'} %}
+                                    {% block dialog_body %}
+                                        <p id="delete-note-{{ note.id }}-description" class="text-sm">
+                                            La note « {{ excerpt }} » du {{ note.createdAt|date('d/m/Y à H:i') }} sera supprimée définitivement.
+                                            L’historique du projet garde seulement la trace de la suppression.
+                                        </p>
+                                        <form method="post" action="{{ path('project_note_delete', {projectId: project.id, id: note.id}) }}" class="mt-6 flex flex-wrap justify-end gap-3">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('project-note-delete-' ~ note.id) }}">
+                                            <button type="button" commandfor="delete-note-{{ note.id }}" command="close"
+                                                    class="inline-flex h-9 cursor-pointer items-center rounded-control px-3 text-sm font-semibold text-ink-muted hover:text-ink {{ transition }} {{ focus_ring }}">
+                                                Annuler
+                                            </button>
+                                            <button type="submit"
+                                                    class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-semibold text-danger hover:bg-danger-soft {{ transition }} {{ focus_ring }}">
+                                                {{ ux_icon('lucide:trash-2', {class: 'size-4', 'aria-hidden': 'true'}) }}
+                                                Supprimer la note
+                                            </button>
+                                        </form>
+                                    {% endblock %}
+                                {% endembed %}
+                            </li>
+                        {% endfor %}
+                    </ol>
+                </section>
             {% endfor %}
-        </ol>
+        </div>
     {% endif %}
 </section>
