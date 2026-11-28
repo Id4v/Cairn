@@ -83,8 +83,12 @@ Les contacts d'un projet sont des [contacts du client](contacts.md) :
 
 ### Notes
 
-Les notes gardent la trace des échanges, décisions et choses à faire, de la plus récente à la plus
-ancienne. Chacune affiche son auteur et sa date, et « Modifiée le … par … » si elle a été changée.
+Les notes gardent la trace des échanges, décisions et choses à faire. Elles s'affichent en **fil
+chronologique** (timeline verticale), de la plus récente à la plus ancienne, regroupées par jour
+(« Aujourd'hui », « Hier », « 12 novembre »). Chaque note est une carte posée sur le fil, avec les
+initiales de son auteur (tirées de son email : `jeanne.martin@…` donne « JM »), l'heure, et « modifiée
+le … par … » si elle a été changée. Une note longue est repliée, avec « Afficher la suite ». Les
+boutons Modifier et Supprimer apparaissent au survol ou au clavier (toujours sur écran tactile).
 
 - On ajoute une note en bas de la fiche (formulaire « Nouvelle note »), avec un **éditeur de texte
   mis en forme** : gras, italique, liste à puces ou numérotée, citation, lien (barre d'outils ou
@@ -179,6 +183,14 @@ ne peut pas exister sans client, il est construit une fois le formulaire valide.
 
 Migrations : `migrations/Version20261127200559.php` (projets, contacts, historique),
 `migrations/Version20261127201614.php` (notes), `migrations/Version20261127203924.php` (tags).
+
+### Fil des notes
+
+`templates/project/_notes.html.twig` regroupe les notes par jour de création (clé `d<Y-m-d>`, pour
+garder l'ordre des jours), avec un `<h3>` par jour (`format_datetime`, en français) et une liste
+`border-l` dont chaque élément porte la pastille d'initiales. Le repli des notes longues est fait
+par `assets/controllers/collapsible_controller.js` (hauteur max 240 px, seulement si la note
+dépasse de 25 % ; bouton `aria-expanded`).
 
 ### Modification sur place (Turbo Frame)
 
