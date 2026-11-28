@@ -108,9 +108,9 @@ $siteTag = new Tag('Site vitrine');
 $project->addTag($siteTag)->addTag(new Tag('Appel d’offres'));
 $em->persist(new Tag('Maintenance'));
 $project->setStatus(ProjectStatus::OnHold);
-$note = (new ProjectNote($project))->setContent("Appel avec Jeanne.\nDevis à envoyer avant vendredi.");
+$note = (new ProjectNote($project))->setContent('<p>Appel avec <strong>Jeanne</strong>.</p><ul><li><p>Devis à envoyer avant vendredi</p></li><li><p>Voir le <a href="https://pierres.test" rel="noopener noreferrer" target="_blank">site actuel</a></p></li></ul><blockquote><p>On veut quelque chose de simple.</p></blockquote>');
 $em->persist($note);
-$em->persist((new ProjectNote($project))->setContent('Maquettes validées.'));
+$em->persist((new ProjectNote($project))->setContent('<p>Maquettes validées.</p>'));
 $em->flush();
 
 echo json_encode([

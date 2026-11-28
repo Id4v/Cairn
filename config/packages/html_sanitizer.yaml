@@ -1,0 +1,28 @@
+# Rich text written with the editor (notes of a project, see docs/projects.md#notes): only the
+# formatting its toolbar produces survives; anything else (scripts, styles, event attributes,
+# images) is removed. Used on submit (form option `sanitize_html`) and on display (Twig filter
+# `sanitize_html`).
+framework:
+    html_sanitizer:
+        sanitizers:
+            app.rich_text:
+                allow_elements:
+                    p: []
+                    br: []
+                    strong: []
+                    em: []
+                    u: []
+                    s: []
+                    ul: []
+                    ol: []
+                    li: []
+                    blockquote: []
+                    code: []
+                    a: [href]
+                block_elements: [div, span, b, i, h1, h2, h3, h4, h5, h6]
+                allowed_link_schemes: [http, https, mailto, tel]
+                force_attributes:
+                    a:
+                        rel: noopener noreferrer
+                        target: _blank
+                max_input_length: 50000

@@ -45,6 +45,42 @@
     {{- parent() -}}
 {%- endblock textarea_widget -%}
 
+{#
+ # Rich text field (TextareaType with `block_prefix: 'rich_text'`, e.g. the notes of a project): the
+ # <textarea> stays the submitted field and the fallback without JavaScript; the `rich-text`
+ # Stimulus controller (Tiptap) shows the toolbar, puts an editor in its place and copies the HTML
+ # back into it. The toolbar is hidden until the editor is ready.
+ #}
+{%- block rich_text_widget -%}
+    {%- set button = 'inline-flex size-8 cursor-pointer items-center justify-center rounded-control text-ink-muted hover:bg-tint hover:text-ink aria-pressed:bg-tint aria-pressed:text-primary-ink transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' -%}
+    {%- set tools = [
+        {command: 'bold', label: 'Gras', shortcut: 'Ctrl+B', icon: 'lucide:bold'},
+        {command: 'italic', label: 'Italique', shortcut: 'Ctrl+I', icon: 'lucide:italic'},
+        {command: 'bulletList', label: 'Liste à puces', icon: 'lucide:list'},
+        {command: 'orderedList', label: 'Liste numérotée', icon: 'lucide:list-ordered'},
+        {command: 'blockquote', label: 'Citation', icon: 'lucide:text-quote'},
+        {command: 'link', label: 'Lien', icon: 'lucide:link'},
+    ] -%}
+    {#- Field look on the wrapper once the editor is ready ([data-ready]); the bare <textarea> has its own before -#}
+    <div data-controller="rich-text"
+         class="rounded-control data-ready:border data-ready:bg-field has-[.ProseMirror-focused]:outline-2 has-[.ProseMirror-focused]:outline-offset-2 has-[.ProseMirror-focused]:outline-primary {{ errors|length ? 'data-ready:border-danger' : 'data-ready:border-line-strong' }}">
+        <div role="toolbar" aria-label="Mise en forme" aria-controls="{{ id }}" hidden data-rich-text-target="toolbar"
+             class="flex flex-wrap items-center gap-0.5 border-b border-line px-1.5 py-1">
+            {%- for tool in tools %}
+                <button type="button" class="{{ button }}" aria-pressed="false" tabindex="{{ loop.first ? 0 : -1 }}"
+                        aria-label="{{ tool.label }}" title="{{ tool.label }}{{ tool.shortcut is defined ? ' (' ~ tool.shortcut ~ ')' }}"
+                        data-rich-text-target="button" data-command="{{ tool.command }}"
+                        data-action="mousedown->rich-text#keepEditorFocus rich-text#run keydown->rich-text#moveFocus">
+                    {{- ux_icon(tool.icon, {class: 'size-4', 'aria-hidden': 'true'}) -}}
+                </button>
+            {%- endfor %}
+        </div>
+        <div data-rich-text-target="editor"></div>
+        {%- set attr = attr|merge({'data-rich-text-target': 'input'}) -%}
+        {{- block('textarea_widget') -}}
+    </div>
+{%- endblock rich_text_widget -%}
+
 {# Drop-down list (ChoiceType, EnumType, CountryType…) #}
 {%- block choice_widget_collapsed -%}
     {%- set attr = attr|merge({

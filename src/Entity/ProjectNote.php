@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Repository\ProjectNoteRepository;
+use App\Text\RichText;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -23,7 +24,8 @@ class ProjectNote
 
     #[ORM\Column(type: Types::TEXT)]
     #[Assert\NotBlank(message: 'Écris le contenu de la note.')]
-    #[Assert\Length(max: 10000, maxMessage: 'La note ne doit pas dépasser {{ limit }} caractères.')]
+    /** Sanitized HTML (see App\Form\ProjectNoteType), its formatting included in the limit */
+    #[Assert\Length(max: 20000, maxMessage: 'La note est trop longue : {{ limit }} caractères au plus, mise en forme comprise.')]
     private ?string $content = null;
 
     #[ORM\Column]
@@ -61,6 +63,24 @@ class ProjectNote
     public function getContent(): ?string
     {
         return $this->content;
+    }
+
+    /**
+     * The text of the note without formatting.
+     */
+    public function getPlainText(): string
+    {
+        return RichText::toPlainText((string) $this->content);
+    }
+
+    /**
+     * Start of the first line, to name the note (action labels, confirmation).
+     */
+    public function getExcerpt(int $length = 40): string
+    {
+        $line = trim(explode("\n", $this->getPlainText())[0]);
+
+        return mb_strlen($line) > $length ? rtrim(mb_substr($line, 0, $length)).'…' : $line;
     }
 
     public function setContent(?string $content): static
