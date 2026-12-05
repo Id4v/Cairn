@@ -101,7 +101,7 @@ relation inverse, triée par statut (`active` avant `left`), nom, prénom ;
 `Client::$primaryContact`. Un seul par client par construction. `Client::setPrimaryContact()`
 refuse un contact d'un autre client ou parti (`InvalidArgumentException`), et
 `Contact::setStatus(Left)` retire le rôle s'il l'avait, sur le client comme sur ses projets
-(`Contact::$projects`, côté inverse de `Project::$contacts`). Migration : `migrations/Version20261126214038.php`.
+(`Contact::$projects`, côté inverse de `Project::$contacts`). Migration : `src/Migrations/Version20261126214038.php`.
 
 **`App\Entity\ContactPhone`** (table `contact_phone`)
 
@@ -114,7 +114,7 @@ refuse un contact d'un autre client ou parti (`InvalidArgumentException`), et
 Un numéro n'existe que par son contact : `Contact::$phones` est en `cascade: ['persist', 'remove']`
 et `orphanRemoval`, donc retirer un numéro de la collection le supprime.
 
-Migration : `migrations/Version20261126212219.php`.
+Migration : `src/Migrations/Version20261126212219.php`.
 
 ### Historique
 

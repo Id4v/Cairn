@@ -220,8 +220,8 @@ final class UserControllerTest extends WebTestCase
 
         $this->client->request('POST', "/admin/utilisateurs/{$member->getId()}/activation", ['_token' => 'forged']);
 
-        // Symfony treats an invalid CSRF token as an authentication failure: back to the login page
-        self::assertResponseRedirects('/login');
+        // Since Symfony 8.2, an invalid CSRF token is a 403, not an authentication failure
+        self::assertResponseStatusCodeSame(403);
         self::assertTrue(self::reloadUser($member)->isEnabled());
     }
 

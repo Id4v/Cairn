@@ -268,9 +268,12 @@ Partial `templates/_logo.html.twig` : `{{ include('_logo.html.twig', {size: 28})
 
 ### Contrôle automatique
 
-`composer a11y` (inclus dans `composer qa`) audite les pages avec **axe-core** (WCAG 2.2 A/AA :
+`composer a11y` audite les pages avec **axe-core** (WCAG 2.2 A/AA :
 contrastes, libellés, rôles ARIA…) en thème clair **et** sombre, dans un vrai navigateur, avec les
-assets compilés et des comptes de test. Toute violation fait échouer la QA.
+assets compilés et des comptes de test. Toute violation fait échouer la commande.
+
+L'audit est lent : il ne fait pas partie de `composer qa` et se lance explicitement, quand une
+modification touche l'interface et qu'on veut la vérifier, ou avant une livraison.
 
 - Les scénarios sont listés dans `tests/a11y/run.mjs` : **ajouter un scénario pour chaque nouvelle
   page ou état** (modale ouverte, erreur de formulaire, menu replié…).

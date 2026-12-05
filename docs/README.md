@@ -31,7 +31,8 @@ décrits par les tests de `tests/Controller/Admin/` et `tests/Controller/Invitat
 ```bash
 composer start   # Docker (PostgreSQL, Mailpit) + serveur Symfony sur https://127.0.0.1:8000
 composer stop
-composer qa      # lint, audit, standards, front, PHPStan, tests, accessibilité
+composer qa      # lint, audit, standards, front, PHPStan, tests
+composer a11y    # audit d'accessibilité (Playwright), à lancer explicitement
 ```
 
 Si le `php.ini` de ta machine retarde la revérification des fichiers par OPcache
@@ -48,6 +49,25 @@ opcache.revalidate_freq=0
 
 Les conventions de code (Symfony, attributs, migrations, tests) sont dans
 [`AGENTS.md`](../AGENTS.md).
+
+### Migrations déplacées dans `src/Migrations`
+
+Depuis la montée vers Symfony 8.2, les migrations sont dans `src/Migrations` (espace de noms
+`App\Migrations`) et sont des services. Une base créée avant ce changement garde les anciens noms
+de versions (`DoctrineMigrations\…`) : il faut les renommer une fois, sans rejouer les migrations.
+Seules les versions déjà exécutées sont renommées (la suppression échoue pour les autres).
+
+```bash
+for f in src/Migrations/Version*.php; do
+    v=$(basename "$f" .php)
+    php bin/console doctrine:migrations:version "DoctrineMigrations\\$v" --delete -n \
+        && php bin/console doctrine:migrations:version "App\\Migrations\\$v" --add -n
+done
+php bin/console doctrine:migrations:status   # 0 « Executed Unavailable », 0 « New »
+```
+
+Ajouter `--env=test` pour la base de test. À faire aussi en production avant le premier
+`doctrine:migrations:migrate` qui suit le déploiement.
 
 ## Écrire la documentation
 

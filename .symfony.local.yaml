@@ -1,3 +1,9 @@
+# This configuration file is used by the Symfony CLI tool.
+# See https://symfony.com/doc/current/setup/symfony_cli.html for more information.
+
+http:
+    use_gzip: true
+
 # Started by `symfony server:start` (and therefore `composer start`)
 workers:
     vite:

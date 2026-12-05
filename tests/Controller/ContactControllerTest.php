@@ -253,8 +253,8 @@ final class ContactControllerTest extends WebTestCase
 
         $this->browser->request('POST', \sprintf('%s/contacts/%d/supprimer', $this->clientUrl(), $contact->getId()), ['_token' => 'invalid']);
 
-        // Symfony treats an invalid CSRF token as an authentication failure: back to the login page
-        self::assertResponseRedirects('http://localhost/login');
+        // Since Symfony 8.2, an invalid CSRF token is a 403, not an authentication failure
+        self::assertResponseStatusCodeSame(403);
         self::assertSame(
             [ClientActivityType::Created, ClientActivityType::ContactAdded],
             array_map(static fn ($activity) => $activity->getType(), self::activitiesOf($this->acme)),

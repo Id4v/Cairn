@@ -285,7 +285,8 @@ final class ProjectControllerTest extends WebTestCase
 
         $this->browser->request('POST', '/projets/'.$project->getId().'/archiver', ['_token' => 'invalid']);
 
-        self::assertResponseRedirects('http://localhost/login');
+        // Since Symfony 8.2, an invalid CSRF token is a 403, not an authentication failure
+        self::assertResponseStatusCodeSame(403);
         self::assertFalse(self::reloadProject($project)?->isArchived());
     }
 
