@@ -191,8 +191,8 @@ Règles portées par l'entité :
 La création passe par le DTO `App\Project\NewProject` (formulaire `NewProjectType`) : un `Project`
 ne peut pas exister sans client, il est construit une fois le formulaire valide.
 
-Migrations : `migrations/Version20261127200559.php` (projets, contacts, historique),
-`migrations/Version20261127201614.php` (notes), `migrations/Version20261127203924.php` (tags).
+Migrations : `src/Migrations/Version20261127200559.php` (projets, contacts, historique),
+`src/Migrations/Version20261127201614.php` (notes), `src/Migrations/Version20261127203924.php` (tags).
 
 ### Fil des notes
 
@@ -240,7 +240,7 @@ Symfony UX n'a pas d'éditeur de texte riche : le champ utilise [Tiptap](https:/
 - **Affichage** : classe `.rich-text` (`assets/styles/app.css`) pour les marges, puces, citations
   et liens, avec les tokens.
 - Les notes écrites avant l'éditeur ont été converties en HTML par
-  `migrations/Version20261128103009.php` (irréversible).
+  `src/Migrations/Version20261128103009.php` (irréversible).
 
 ### Champ de tags (Symfony UX Autocomplete)
 

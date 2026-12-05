@@ -145,7 +145,7 @@ Contenu de `details` par type (documenté aussi dans `ClientActivityType`) :
 | `contact_*` | Voir [Contacts](contacts.md#historique-1) |
 | `project_created`, `project_archived`, `project_restored`, `project_removed` | `{"project": "Refonte du site"}`, écrits par `ProjectAuditListener` |
 
-Migration : `migrations/Version20261126203947.php`.
+Migration : `src/Migrations/Version20261126203947.php`.
 
 ### Audit : `App\Doctrine\ClientAuditListener`
 
