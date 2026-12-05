@@ -202,8 +202,8 @@ final class ClientControllerTest extends WebTestCase
 
         $this->browser->request('POST', '/clients/'.$client->getId().'/archiver', ['_token' => 'invalid']);
 
-        // Symfony treats an invalid CSRF token as an authentication failure: back to the login page
-        self::assertResponseRedirects('http://localhost/login');
+        // Since Symfony 8.2, an invalid CSRF token is a 403, not an authentication failure
+        self::assertResponseStatusCodeSame(403);
         self::assertFalse(self::reloadClient($client)?->isArchived());
     }
 

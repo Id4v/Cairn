@@ -24,7 +24,7 @@
                     {% set to = enum('App\\Entity\\ClientStatus').tryFrom(details.to) %}
                     <p class="text-sm">{{ from ? from.label : details.from }} → {{ to ? to.label : details.to }}</p>
                 {% elseif activity.type.value == 'details_updated' %}
-                    <p class="text-sm">{{ details.fields|map(field => field_labels[field] ?? field)|join(', ', ' et ')|capitalize }}</p>
+                    <p class="text-sm">{{ details.fields|map(field => (field_labels[field] ?? field))|join(', ', ' et ')|capitalize }}</p>
                 {% elseif activity.type.value == 'primary_contact_changed' %}
                     <p class="text-sm break-words">
                         {%- if details.to and details.from %}{{ details.from }} → {{ details.to }}
@@ -36,7 +36,7 @@
                 {% elseif activity.type.value starts with 'project_' %}
                     <p class="text-sm break-words">{{ details.project }}</p>
                 {% elseif activity.type.value == 'contact_updated' %}
-                    <p class="text-sm break-words">{{ details.contact }} : {{ details.fields|map(field => contact_field_labels[field] ?? field)|join(', ', ' et ') }}</p>
+                    <p class="text-sm break-words">{{ details.contact }} : {{ details.fields|map(field => (contact_field_labels[field] ?? field))|join(', ', ' et ') }}</p>
                 {% elseif activity.type.value == 'contact_status_changed' %}
                     {% set from = enum('App\\Entity\\ContactStatus').tryFrom(details.from) %}
                     {% set to = enum('App\\Entity\\ContactStatus').tryFrom(details.to) %}

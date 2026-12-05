@@ -176,8 +176,8 @@ dans `ClientActivityType` (avec `label()`, `icon()` et le format de `details`), 
 - `CLIENT_DELETE` (`ClientVoter::DELETE`) : accordé aux seuls `ROLE_ADMIN`. Utilisé par
   `#[IsGranted]` sur l'action de suppression et par `is_granted()` dans la fiche.
 - Les actions POST (archiver, désarchiver, supprimer) sont protégées par `#[IsCsrfTokenValid]`
-  (jetons `client-archive-{id}` et `client-delete-{id}`). Un jeton invalide renvoie vers la page de
-  connexion, comme ailleurs dans l'application.
+  (jetons `client-archive-{id}` et `client-delete-{id}`). Un jeton invalide répond par une 403
+  (depuis Symfony 8.2), comme ailleurs dans l'application.
 
 ### Routes : `App\Controller\ClientController`
 
