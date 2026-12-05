@@ -31,7 +31,8 @@ décrits par les tests de `tests/Controller/Admin/` et `tests/Controller/Invitat
 ```bash
 composer start   # Docker (PostgreSQL, Mailpit) + serveur Symfony sur https://127.0.0.1:8000
 composer stop
-composer qa      # lint, audit, standards, front, PHPStan, tests, accessibilité
+composer qa      # lint, audit, standards, front, PHPStan, tests
+composer a11y    # audit d'accessibilité (Playwright), à lancer explicitement
 ```
 
 Si le `php.ini` de ta machine retarde la revérification des fichiers par OPcache

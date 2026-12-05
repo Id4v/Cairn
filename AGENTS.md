@@ -144,6 +144,9 @@ Tailwind palette colors or hex values in templates.
 - Doctrine schema changes go through migrations (`bin/console make:migration`,
   then `doctrine:migrations:migrate`), never `doctrine:schema:update`.
 - Code style is the `@Symfony` ruleset: `composer cs:fix` fixes PHP and Twig.
+- `composer qa` runs the everyday checks. The accessibility audit
+  (`composer a11y`) is slow and is not part of it: run it only when the person
+  you work for asks for it explicitly.
 
 <!-- BEGIN AI_MATE_INSTRUCTIONS -->
 AI Mate: project diagnostic tools, exposed through the `symfony php vendor/bin/mate` CLI.
