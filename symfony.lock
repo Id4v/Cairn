@@ -213,12 +213,12 @@
         "files": []
     },
     "symfony/reprise": {
-        "version": "1.4",
+        "version": "1.5",
         "recipe": {
             "repo": "github.com/symfony/recipes",
             "branch": "main",
-            "version": "1.1",
-            "ref": "a452d21b563cd68e93020876bc542225eb9f9e20"
+            "version": "1.2",
+            "ref": "e349defb37b222ea1f494e358d25cce93adc7403"
         },
         "files": [
             "assets/app.js",

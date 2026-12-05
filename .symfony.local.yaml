@@ -6,6 +6,12 @@ http:
 
 # Started by `symfony server:start` (and therefore `composer start`)
 workers:
+    # Start the Vite dev server
+    vite:
+        cmd: ['npx', 'vite']
+    # Or instead, if you use Rsbuild (https://rsbuild.rs/)
+    #rsbuild:
+    #    cmd: ['npx', 'rsbuild', 'dev']
     vite:
         cmd: ['npm', 'run', 'dev']
     # Sends queued emails (invitations...) in dev
